@@ -71,37 +71,7 @@ fun WebShareScreen(vm: SendViewModel, onPickFiles: () -> Unit, onExit: () -> Uni
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // 1. Address + QR
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.webshare_step_open), style = MaterialTheme.typography.titleMedium, color = SharevoColors.Navy)
-                Spacer(Modifier.height(12.dp))
-                val url = state.urls.firstOrNull()
-                if (url == null) {
-                    Text(stringResource(R.string.webshare_no_network), color = SharevoColors.Muted)
-                } else {
-                    QrCode(url, Modifier.align(Alignment.CenterHorizontally))
-                    Spacer(Modifier.height(12.dp))
-                    SelectionContainer {
-                        Text(
-                            url,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = SharevoColors.Primary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.webshare_same_network),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SharevoColors.Muted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            // 2. Hotspot for devices that are not on the same network
+            // 1. First get both devices on one network: same Wi-Fi, or this phone's hotspot
             GlassCard(Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.webshare_hotspot_title), style = MaterialTheme.typography.titleMedium, color = SharevoColors.Navy)
                 val hs = state.hotspot
@@ -135,6 +105,28 @@ fun WebShareScreen(vm: SendViewModel, onPickFiles: () -> Unit, onExit: () -> Uni
                     }
                     TextButton(onClick = { WebShareService.hotspotOff(context) }) {
                         Text(stringResource(R.string.webshare_hotspot_off))
+                    }
+                }
+            }
+
+            // 2. Then the page address + QR
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.webshare_step_open), style = MaterialTheme.typography.titleMedium, color = SharevoColors.Navy)
+                Spacer(Modifier.height(12.dp))
+                val url = state.urls.firstOrNull()
+                if (url == null) {
+                    Text(stringResource(R.string.webshare_no_network), color = SharevoColors.Muted)
+                } else {
+                    QrCode(url, Modifier.align(Alignment.CenterHorizontally))
+                    Spacer(Modifier.height(12.dp))
+                    SelectionContainer {
+                        Text(
+                            url,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = SharevoColors.Primary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
