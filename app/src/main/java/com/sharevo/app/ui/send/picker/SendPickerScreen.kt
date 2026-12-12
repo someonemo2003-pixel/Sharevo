@@ -83,6 +83,13 @@ fun SendPickerScreen(
     val mediaPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         MediaKind.entries.forEach { kind -> picker.loadMedia(kind, force = true) }
     }
+    // Always open with the search closed, so the keyboard never pops up by itself.
+    // Search (and the keyboard) only opens when the user taps the search button.
+    var focusSearch by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        picker.searching = false
+        picker.query = ""
+    }
     LaunchedEffect(Unit) {
         if (MediaKind.entries.any { !MediaPermissions.granted(context, it) }) {
             mediaPermission.launch(MediaPermissions.required)
@@ -95,6 +102,7 @@ fun SendPickerScreen(
         action = {
             IconButton(onClick = {
                 picker.searching = !picker.searching
+                focusSearch = picker.searching
                 if (!picker.searching) picker.query = ""
             }) {
                 Icon(
@@ -105,7 +113,7 @@ fun SendPickerScreen(
             }
         },
     ) {
-        if (picker.searching) SearchField(picker)
+        if (picker.searching) SearchField(picker, focus = focusSearch) { focusSearch = false }
         CategoryBar(picker.tab) { picker.tab = it }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -122,13 +130,18 @@ fun SendPickerScreen(
 }
 
 @Composable
-private fun SearchField(picker: PickerViewModel) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+private fun SearchField(picker: PickerViewModel, focus: Boolean, onFocused: () -> Unit) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(focus) {
+        if (focus) {
+            focusRequester.requestFocus()
+            onFocused()
+        }
+    }
     OutlinedTextField(
         value = picker.query,
         onValueChange = { picker.query = it },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp).focusRequester(focus),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp).focusRequester(focusRequester),
         placeholder = { Text(stringResource(R.string.picker_search_hint)) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) },
         trailingIcon = {

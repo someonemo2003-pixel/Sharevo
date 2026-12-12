@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sharevo.app.BuildConfig
@@ -139,6 +140,14 @@ fun ProfileTab(
                     onClick = { showAbout = true },
                 )
             }
+            Spacer(Modifier.height(20.dp))
+            Text(
+                stringResource(R.string.powered_by),
+                style = MaterialTheme.typography.labelMedium,
+                color = SharevoColors.Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(24.dp))
         }
     }

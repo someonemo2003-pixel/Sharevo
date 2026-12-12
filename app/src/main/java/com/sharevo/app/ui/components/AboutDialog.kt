@@ -51,6 +51,12 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     color = SharevoColors.Navy,
                     textAlign = TextAlign.Center,
                 )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    stringResource(R.string.powered_by),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SharevoColors.Muted,
+                )
             }
         },
     )
