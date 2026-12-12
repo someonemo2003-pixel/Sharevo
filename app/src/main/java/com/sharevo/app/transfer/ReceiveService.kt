@@ -22,12 +22,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.net.ServerSocket
+
+enum class WifiDirectState { Off, Starting, Ready, Unavailable }
 
 /**
  * Foreground service that listens for senders while the user is in receive mode,
@@ -38,6 +41,7 @@ class ReceiveService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var server: ServerSocket? = null
     private lateinit var advertiser: ReceiverAdvertiser
+    private var p2pHost: P2pHost? = null
     private var lastNotify = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -63,8 +67,21 @@ class ReceiveService : Service() {
     private fun startServer() {
         val socket = ServerSocket(0)
         server = socket
-        advertiser.register(DeviceName.get(this), socket.localPort)
+        val name = DeviceName.get(this)
+        advertiser.register(name, socket.localPort)
         _status.value = TransferStatus.Waiting
+
+        // Also open a Wi-Fi Direct group so senders can connect without a shared router.
+        val host = P2pHost(this).also { p2pHost = it }
+        _wifiDirect.value = WifiDirectState.Starting
+        scope.launch(Dispatchers.Main) {
+            val ok = host.start(name, socket.localPort)
+            _wifiDirect.value = if (ok) WifiDirectState.Ready else WifiDirectState.Unavailable
+            while (ok && isActive) {
+                delay(25_000)
+                host.keepVisible()
+            }
+        }
 
         scope.launch {
             val receiver = FileReceiver(this@ReceiveService)
@@ -124,6 +141,9 @@ class ReceiveService : Service() {
 
     override fun onDestroy() {
         advertiser.unregister()
+        p2pHost?.let { runCatching { it.stop() } }
+        p2pHost = null
+        _wifiDirect.value = WifiDirectState.Off
         runCatching { server?.close() }
         server = null
         scope.cancel()
@@ -137,6 +157,9 @@ class ReceiveService : Service() {
 
         private val _status = MutableStateFlow<TransferStatus>(TransferStatus.Idle)
         val status: StateFlow<TransferStatus> = _status.asStateFlow()
+
+        private val _wifiDirect = MutableStateFlow(WifiDirectState.Off)
+        val wifiDirect: StateFlow<WifiDirectState> = _wifiDirect.asStateFlow()
 
         fun start(context: Context) =
             ContextCompat.startForegroundService(context, Intent(context, ReceiveService::class.java))

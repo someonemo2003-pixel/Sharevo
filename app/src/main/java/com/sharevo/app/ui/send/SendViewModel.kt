@@ -13,6 +13,8 @@ import androidx.lifecycle.viewModelScope
 import com.sharevo.app.data.HistoryEntry
 import com.sharevo.app.data.HistoryStore
 import com.sharevo.app.transfer.FileSender
+import com.sharevo.app.transfer.P2pConnector
+import com.sharevo.app.transfer.P2pDiscovery
 import com.sharevo.app.transfer.PeerDevice
 import com.sharevo.app.transfer.PeerDiscovery
 import com.sharevo.app.transfer.PickedFile
@@ -21,7 +23,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class SendStage { PickFiles, ChooseDevice, Transfer }
@@ -33,7 +38,15 @@ class SendViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     private val discovery = PeerDiscovery(app)
-    val peers: StateFlow<List<PeerDevice>> = discovery.peers
+    private val p2pDiscovery = P2pDiscovery(app)
+    private val p2pConnector = P2pConnector(app)
+    private var joinedGroup = false
+
+    /** Receivers on the same Wi-Fi first; Wi-Fi Direct ones added unless the same device is already listed. */
+    val peers: StateFlow<List<PeerDevice>> =
+        combine(discovery.peers, p2pDiscovery.peers) { lan, direct ->
+            lan + direct.filter { d -> lan.none { it.name == d.name } }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _status = MutableStateFlow<TransferStatus>(TransferStatus.Idle)
     val status: StateFlow<TransferStatus> = _status.asStateFlow()
@@ -64,17 +77,32 @@ class SendViewModel(app: Application) : AndroidViewModel(app) {
 
     fun findReceivers() {
         stage = SendStage.ChooseDevice
+        startDiscovery()
+    }
+
+    /** Called again once the Wi-Fi Direct permission is granted. */
+    fun startDiscovery() {
         discovery.start()
+        p2pDiscovery.start(viewModelScope)
+    }
+
+    private fun stopDiscovery() {
+        discovery.stop()
+        p2pDiscovery.stop()
     }
 
     fun sendTo(peer: PeerDevice) {
-        discovery.stop()
+        stopDiscovery()
         stage = SendStage.Transfer
         val toSend = files.toList()
         _status.value = TransferStatus.Waiting
         sendJob = viewModelScope.launch {
             try {
-                sender.send(peer, toSend) { _status.value = TransferStatus.Running(it) }
+                val target = peer.p2p?.let { direct ->
+                    joinedGroup = true
+                    peer.copy(host = p2pConnector.connect(direct))
+                } ?: peer
+                sender.send(target, toSend) { _status.value = TransferStatus.Running(it) }
                 _status.value = TransferStatus.Completed(peer.name, toSend.map { it.name })
                 HistoryStore.add(
                     getApplication(),
@@ -90,14 +118,23 @@ class SendViewModel(app: Application) : AndroidViewModel(app) {
                 throw e
             } catch (e: Exception) {
                 _status.value = TransferStatus.Failed(e.message ?: e.javaClass.simpleName)
+            } finally {
+                leaveGroup()
             }
+        }
+    }
+
+    private fun leaveGroup() {
+        if (joinedGroup) {
+            joinedGroup = false
+            p2pConnector.disconnect()
         }
     }
 
     /** Restarts the device search (refresh button on the radar screen). */
     fun refreshDevices() {
-        discovery.stop()
-        discovery.start()
+        stopDiscovery()
+        startDiscovery()
     }
 
     /** Back button: steps back one stage, cancelling whatever is running. */
@@ -105,7 +142,7 @@ class SendViewModel(app: Application) : AndroidViewModel(app) {
         when (stage) {
             SendStage.PickFiles -> Unit
             SendStage.ChooseDevice -> {
-                discovery.stop()
+                stopDiscovery()
                 stage = SendStage.PickFiles
             }
             SendStage.Transfer -> {
@@ -131,6 +168,9 @@ class SendViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         discovery.stop()
+        p2pDiscovery.close()
+        leaveGroup()
+        p2pConnector.close()
         sender.abort()
     }
 }

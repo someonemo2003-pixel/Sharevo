@@ -17,7 +17,7 @@
     <string name="send_next">Find a receiver</string>
     <string name="send_choose_device">Choose the receiving device</string>
     <string name="send_searching">Looking for nearby devices…</string>
-    <string name="send_searching_hint">Make sure the other device is on the same Wi-Fi network and in Receive mode.</string>
+    <string name="send_searching_hint">Make sure the other device is in Receive mode and Wi-Fi is on on both devices. They do not need to share a network.</string>
     <string name="send_connecting">Connecting…</string>
     <string name="send_sending_to">Sending to %1$s</string>
     <string name="send_done">Sent %1$d file(s) to %2$s</string>
@@ -25,7 +25,7 @@
     <string name="receive_title">Receive files</string>
     <string name="receive_device_name">Your device name: %1$s</string>
     <string name="receive_waiting">Waiting for a sender…</string>
-    <string name="receive_hint">Open Sharevo on the other device and tap Send. Both devices must be on the same Wi-Fi network.</string>
+    <string name="receive_hint">Open Sharevo on the other device and tap Send. Wi-Fi just needs to be on on both devices.</string>
     <string name="receive_receiving_from">Receiving from %1$s</string>
     <string name="receive_done">Received %1$d file(s) from %2$s</string>
     <string name="receive_done_count">Received %1$d file(s)</string>
@@ -77,4 +77,10 @@
     <string name="update_auto_hint">Sharevo checks for updates automatically when it opens</string>
     <string name="update_check">Check for updates</string>
     <string name="apps_add">Add (%1$d)</string>
+
+    <string name="nearby_via_direct">Wi‑Fi Direct</string>
+    <string name="nearby_via_lan">Same network</string>
+    <string name="receive_direct_starting">Starting direct connection…</string>
+    <string name="receive_direct_ready">Direct connection on: devices can send to you without a router</string>
+    <string name="receive_direct_unavailable">Direct connection unavailable. Make sure Wi‑Fi is on and allow nearby devices.</string>
 </resources>

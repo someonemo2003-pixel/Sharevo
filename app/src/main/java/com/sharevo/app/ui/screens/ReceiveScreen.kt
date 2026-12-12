@@ -31,6 +31,8 @@ import com.sharevo.app.R
 import com.sharevo.app.transfer.DeviceName
 import com.sharevo.app.transfer.ReceiveService
 import com.sharevo.app.transfer.TransferStatus
+import com.sharevo.app.transfer.WifiDirectPermissions
+import com.sharevo.app.transfer.WifiDirectState
 import com.sharevo.app.ui.components.GlassCard
 import com.sharevo.app.ui.components.GlassScreen
 import com.sharevo.app.ui.components.IconBubble
@@ -43,18 +45,20 @@ fun ReceiveScreen(onExit: () -> Unit) {
     val deviceName = remember { DeviceName.get(context) }
     val status by ReceiveService.status.collectAsState()
 
-    // Ask for notification permission (Android 13+) for the progress notification,
-    // then start listening whatever the answer is.
-    val notificationPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
+    val wifiDirect by ReceiveService.wifiDirect.collectAsState()
+
+    // Ask for the progress-notification permission (Android 13+) and the Wi-Fi Direct permission,
+    // then start listening whatever the answers are: same-Wi-Fi transfers work without them.
+    val permissions = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
     ) { ReceiveService.start(context) }
 
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            ReceiveService.start(context)
+        val needed = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+            if (WifiDirectPermissions.supported(context)) addAll(WifiDirectPermissions.required)
         }
+        if (needed.isEmpty()) ReceiveService.start(context) else permissions.launch(needed.toTypedArray())
     }
 
     val leave = {
@@ -81,6 +85,19 @@ fun ReceiveScreen(onExit: () -> Unit) {
                 stringResource(R.string.receive_visible_as),
                 style = MaterialTheme.typography.bodyMedium,
                 color = SharevoColors.Muted,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(
+                    when (wifiDirect) {
+                        WifiDirectState.Ready -> R.string.receive_direct_ready
+                        WifiDirectState.Unavailable -> R.string.receive_direct_unavailable
+                        else -> R.string.receive_direct_starting
+                    }
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (wifiDirect == WifiDirectState.Ready) SharevoColors.Online else SharevoColors.Muted,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
             GlassCard(Modifier.fillMaxWidth()) {

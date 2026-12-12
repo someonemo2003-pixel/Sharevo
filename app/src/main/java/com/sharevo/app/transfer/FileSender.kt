@@ -3,6 +3,7 @@ package com.sharevo.app.transfer
 import android.content.Context
 import com.sharevo.app.transfer.Protocol.CHUNK_SIZE
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
@@ -10,6 +11,7 @@ import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 
@@ -24,8 +26,8 @@ class FileSender(private val context: Context) {
         files: List<PickedFile>,
         onProgress: (TransferProgress) -> Unit,
     ) = withContext(Dispatchers.IO) {
-        Socket().also { socket = it }.use { s ->
-            s.connect(InetSocketAddress(peer.host, peer.port), Protocol.CONNECT_TIMEOUT_MS)
+        val host = requireNotNull(peer.host) { "Receiver address unknown" }
+        connectWithRetry(host, peer.port).also { socket = it }.use { s ->
             s.soTimeout = Protocol.READ_TIMEOUT_MS
             val out = DataOutputStream(BufferedOutputStream(s.getOutputStream(), CHUNK_SIZE))
             val input = DataInputStream(BufferedInputStream(s.getInputStream()))
@@ -73,6 +75,26 @@ class FileSender(private val context: Context) {
             if (input.readByte() != Protocol.DONE) throw IOException("Receiver did not confirm")
         }
         socket = null
+    }
+
+    /**
+     * Right after joining a Wi-Fi Direct group the link can need a moment before it carries
+     * traffic, so retry the connection a few times before giving up.
+     */
+    private suspend fun connectWithRetry(host: InetAddress, port: Int): Socket {
+        var last: IOException? = null
+        repeat(6) { attempt ->
+            val s = Socket()
+            try {
+                s.connect(InetSocketAddress(host, port), Protocol.CONNECT_TIMEOUT_MS)
+                return s
+            } catch (e: IOException) {
+                runCatching { s.close() }
+                last = e
+                if (attempt < 5) delay(1_000)
+            }
+        }
+        throw last ?: IOException("Cannot connect")
     }
 
     /** Unblocks a send that is stuck on the network. */

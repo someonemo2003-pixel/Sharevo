@@ -204,7 +204,7 @@ private fun DevicesPanel(peers: List<PeerDevice>, onConnect: (PeerDevice) -> Uni
             )
         } else {
             LazyColumn(Modifier.fillMaxWidth().height((minOf(peers.size, 3) * 76).dp)) {
-                items(peers, key = { it.name }) { peer ->
+                items(peers, key = { it.id }) { peer ->
                     DeviceRow(peer, onConnect)
                     HorizontalDivider(color = Color.White.copy(alpha = 0.7f))
                 }
@@ -239,7 +239,9 @@ private fun DeviceRow(peer: PeerDevice, onConnect: (PeerDevice) -> Unit) {
                 OnlineDot(size = 8.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    stringResource(R.string.nearby_device_available),
+                    stringResource(R.string.nearby_device_available) + " • " + stringResource(
+                        if (peer.viaWifiDirect) R.string.nearby_via_direct else R.string.nearby_via_lan
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = SharevoColors.Online,
                 )

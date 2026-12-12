@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sharevo.app.R
 import com.sharevo.app.transfer.TransferStatus
+import com.sharevo.app.transfer.WifiDirectPermissions
 import com.sharevo.app.ui.components.GlassCard
 import com.sharevo.app.ui.components.GlassScreen
 import com.sharevo.app.ui.components.IconBubble
@@ -59,6 +61,16 @@ fun SendScreen(vm: SendViewModel, onExit: () -> Unit) {
             PickFilesStage(vm)
         }
         SendStage.ChooseDevice -> {
+            // Wi-Fi Direct search needs a runtime permission; ask once, then (re)start the search.
+            val permissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestMultiplePermissions()
+            ) { vm.startDiscovery() }
+            val context = LocalContext.current
+            LaunchedEffect(Unit) {
+                if (WifiDirectPermissions.supported(context) && !WifiDirectPermissions.granted(context)) {
+                    permissionLauncher.launch(WifiDirectPermissions.required)
+                }
+            }
             val peers by vm.peers.collectAsState()
             NearbyDevicesScreen(
                 peers = peers,
