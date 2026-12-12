@@ -123,7 +123,8 @@ fun WebShareScreen(vm: SendViewModel, onPickFiles: () -> Unit, onExit: () -> Uni
                     Spacer(Modifier.height(8.dp))
                     SelectionContainer {
                         Text(
-                            stringResource(R.string.webshare_hotspot_creds, hs.ssid, hs.password),
+                            if (hs.password.isEmpty()) stringResource(R.string.webshare_hotspot_open, hs.ssid)
+                            else stringResource(R.string.webshare_hotspot_creds, hs.ssid, hs.password),
                             style = MaterialTheme.typography.bodyMedium,
                             color = SharevoColors.Navy,
                             textAlign = TextAlign.Center,

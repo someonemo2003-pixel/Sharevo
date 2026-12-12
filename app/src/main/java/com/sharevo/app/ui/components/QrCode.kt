@@ -47,5 +47,5 @@ fun QrCode(text: String, modifier: Modifier = Modifier, size: Dp = 200.dp) {
 /** Text a phone camera turns into "join this Wi-Fi network". */
 fun wifiQrText(ssid: String, password: String): String {
     fun e(s: String) = buildString { s.forEach { c -> if (c in "\\;,:\"") append('\\'); append(c) } }
-    return "WIFI:T:WPA;S:${e(ssid)};P:${e(password)};;"
+    return if (password.isEmpty()) "WIFI:T:nopass;S:${e(ssid)};;" else "WIFI:T:WPA;S:${e(ssid)};P:${e(password)};;"
 }

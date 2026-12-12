@@ -133,4 +133,5 @@
     <string name="webshare_uploads_hint">ويمكن للجهاز الآخر رفع ملفات إليك من الصفحة، وتُحفظ في Download/Sharevo.</string>
     <string name="webshare_uploads_count">ملفات مستلمة من المتصفح: %1$d</string>
     <string name="webshare_stop">إيقاف WebShare</string>
+    <string name="webshare_hotspot_open">الشبكة: %1$s\nمفتوحة، بدون كلمة مرور</string>
 </resources>

@@ -114,29 +114,43 @@ class WebShareService : Service() {
             return
         }
         val wifi = applicationContext.getSystemService(WifiManager::class.java)
+        // First try an open network (no password). If this phone does not allow it,
+        // fall back to the standard password-protected hotspot (joined by scanning a QR code).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            OpenHotspot.start(wifi, mainExecutor, hotspotCallback(wifi, fallback = true))
+        ) return
+        startStandardHotspot(wifi)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startStandardHotspot(wifi: WifiManager) {
         try {
-            wifi.startLocalOnlyHotspot(object : WifiManager.LocalOnlyHotspotCallback() {
-                override fun onStarted(reservation: WifiManager.LocalOnlyHotspotReservation) {
-                    hotspot = reservation
-                    _state.value = _state.value.copy(hotspot = reservation.info(), hotspotError = false)
-                    // The hotspot interface gets its address a moment later.
-                    Handler(Looper.getMainLooper()).postDelayed({ refreshUrls() }, 1500)
-                }
-
-                override fun onFailed(reason: Int) {
-                    _state.value = _state.value.copy(hotspotError = true)
-                }
-
-                override fun onStopped() {
-                    hotspot = null
-                    _state.value = _state.value.copy(hotspot = null)
-                    refreshUrls()
-                }
-            }, Handler(Looper.getMainLooper()))
+            wifi.startLocalOnlyHotspot(hotspotCallback(wifi, fallback = false), Handler(Looper.getMainLooper()))
         } catch (e: Exception) {
             _state.value = _state.value.copy(hotspotError = true)
         }
     }
+
+    private fun hotspotCallback(wifi: WifiManager, fallback: Boolean) =
+        object : WifiManager.LocalOnlyHotspotCallback() {
+            override fun onStarted(reservation: WifiManager.LocalOnlyHotspotReservation) {
+                hotspot = reservation
+                _state.value = _state.value.copy(hotspot = reservation.info(), hotspotError = false)
+                // The hotspot interface gets its address a moment later.
+                Handler(Looper.getMainLooper()).postDelayed({ refreshUrls() }, 1500)
+            }
+
+            override fun onFailed(reason: Int) {
+                if (fallback) startStandardHotspot(wifi)
+                else _state.value = _state.value.copy(hotspotError = true)
+            }
+
+            override fun onStopped() {
+                hotspot = null
+                _state.value = _state.value.copy(hotspot = null)
+                refreshUrls()
+            }
+        }
 
     private fun stopHotspot() {
         hotspot?.close()
