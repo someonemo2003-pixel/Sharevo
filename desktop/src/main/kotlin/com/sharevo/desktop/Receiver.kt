@@ -46,6 +46,20 @@ class Receiver(private val folder: () -> File) {
         thread(name = "sharevo-announce", isDaemon = true) { announce(s.localPort) }
     }
 
+    /** Re-announces after the device name or the network changed. */
+    fun reannounce() {
+        val port = server?.localPort ?: return
+        thread(name = "sharevo-announce", isDaemon = true) {
+            closeDns()
+            announce(port)
+        }
+    }
+
+    private fun closeDns() = synchronized(dns) {
+        dns.forEach { runCatching { it.unregisterAllServices(); it.close() } }
+        dns.clear()
+    }
+
     /** Registers the service on every LAN adapter (JmDNS works per address). */
     private fun announce(port: Int) {
         Network.lanAddresses().forEach { address ->
@@ -58,12 +72,13 @@ class Receiver(private val folder: () -> File) {
         _announced.value = synchronized(dns) { dns.isNotEmpty() }
     }
 
+    fun clearStatus() {
+        if (_status.value !is Status.Running) _status.value = Status.Idle
+    }
+
     fun stop() {
         runCatching { server?.close() }
-        synchronized(dns) {
-            dns.forEach { runCatching { it.unregisterAllServices(); it.close() } }
-            dns.clear()
-        }
+        closeDns()
     }
 
     private fun handle(socket: Socket) {

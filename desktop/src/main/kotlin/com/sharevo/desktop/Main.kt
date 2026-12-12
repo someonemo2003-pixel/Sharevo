@@ -2,10 +2,10 @@ package com.sharevo.desktop
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,324 +14,446 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
-import java.awt.Desktop
-import java.awt.FileDialog
-import java.awt.Frame
-import java.io.File
+import java.awt.Dimension
 import javax.swing.JFileChooser
 
-private object C {
-    val Primary = Color(0xFF4F86FF)
-    val Violet = Color(0xFF9B7BFF)
-    val Online = Color(0xFF2ECC71)
-    val Muted = Color.White.copy(alpha = 0.72f)
-    val Card = Color.White.copy(alpha = 0.06f)
-    val Border = Color.White.copy(alpha = 0.12f)
-    val Background = Brush.verticalGradient(listOf(Color(0xFF0B1022), Color(0xFF0A0F1E), Color(0xFF080C18)))
-    val Logo = Brush.linearGradient(listOf(Color(0xFF2FA8FF), Color(0xFF3A6BF5), Color(0xFF8A5CF0)))
-}
+/** Full-screen flows shown on top of the tabs, like the phone app. */
+enum class Overlay { None, Send, Receive, WebShare, WebSharePick, Invite, History, ReceivedFiles }
 
-private val version: String = System.getProperty("sharevo.version") ?: "dev"
+class AppState {
+    var tab by mutableIntStateOf(0)
+    var overlay by mutableStateOf(Overlay.None)
+    var showAbout by mutableStateOf(false)
+}
 
 fun main() = application {
     val receiver = remember { Receiver { Settings.folder.value } }
     val discovery = remember { Discovery() }
+    val sender = remember { Sender() }
+    val selection = remember { Selection() }
+    val app = remember { AppState() }
     DisposableEffect(Unit) {
         receiver.start()
         discovery.start()
+        Updater.checkOnce()
+        ApkCache.refresh()
         onDispose {
             receiver.stop()
             discovery.stop()
+            WebShare.stop()
         }
     }
     Window(
         onCloseRequest = ::exitApplication,
         title = "Sharevo",
-        state = rememberWindowState(size = DpSize(980.dp, 680.dp)),
+        state = rememberWindowState(size = DpSize(1040.dp, 760.dp)),
     ) {
-        MaterialTheme(
-            colorScheme = darkColorScheme(
-                primary = C.Primary,
-                onPrimary = Color.White,
-                secondary = C.Violet,
-                background = Color(0xFF0A0F1E),
-                surface = Color(0xFF151B2E),
-                onSurface = Color.White,
-                onBackground = Color.White,
-                onSurfaceVariant = C.Muted,
-            ),
+        LaunchedEffect(Unit) { window.minimumSize = Dimension(720, 600) }
+        SharevoTheme {
+            SharevoApp(app, receiver, discovery, sender, selection, window)
+        }
+    }
+}
+
+@Composable
+private fun SharevoApp(
+    app: AppState,
+    receiver: Receiver,
+    discovery: Discovery,
+    sender: Sender,
+    selection: Selection,
+    frame: java.awt.Frame,
+) {
+    // The PC always listens; when a phone starts sending, jump to the receive screen.
+    val incoming by receiver.status.collectAsState()
+    LaunchedEffect(incoming is Status.Running) {
+        if (incoming is Status.Running && app.overlay != Overlay.Receive) app.overlay = Overlay.Receive
+    }
+
+    when (app.overlay) {
+        Overlay.Send -> SendFlow(selection, discovery, sender, frame, onExit = { app.overlay = Overlay.None })
+        Overlay.Receive -> ReceiveScreen(receiver, onExit = { receiver.clearStatus(); app.overlay = Overlay.None })
+        Overlay.WebShare -> WebShareScreen(onPickFiles = { app.overlay = Overlay.WebSharePick }, onExit = { WebShare.stop(); app.overlay = Overlay.None })
+        Overlay.WebSharePick -> PickerScreen(
+            selection = selection,
+            frame = frame,
+            onBack = { app.overlay = Overlay.WebShare },
+            onDone = {
+                WebShare.files.value = selection.files.toList()
+                app.overlay = Overlay.WebShare
+            },
+            actionLabel = "تم",
+        )
+        Overlay.Invite -> InviteScreen(onOpenWebShare = { app.overlay = Overlay.WebShare }, onExit = { app.overlay = Overlay.None })
+        Overlay.History -> HistoryScreen(onOpenReceived = { app.overlay = Overlay.ReceivedFiles }, onBack = { app.overlay = Overlay.None })
+        Overlay.ReceivedFiles -> ReceivedFilesScreen(onBack = { app.overlay = Overlay.None })
+        Overlay.None -> AppBackground {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
+                    if (app.tab == 0) {
+                        HomeScreen(
+                            onSend = { app.overlay = Overlay.Send },
+                            onReceive = { app.overlay = Overlay.Receive },
+                            onInvite = { app.overlay = Overlay.Invite },
+                            onWebShare = { app.overlay = Overlay.WebShare },
+                            onHistory = { app.overlay = Overlay.History },
+                            onAbout = { app.showAbout = true },
+                        )
+                    } else {
+                        SettingsScreen(receiver, onAbout = { app.showAbout = true })
+                    }
+                }
+                BottomBar(app.tab) { app.tab = it }
+            }
+        }
+    }
+    if (app.showAbout) AboutDialog { app.showAbout = false }
+}
+
+@Composable
+private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .width(420.dp)
+                .clip(shape)
+                .background(C.BarFill)
+                .border(1.dp, C.GlassBorder, shape)
+                .padding(8.dp),
         ) {
-            CompositionLocalProvider(
-                LocalLayoutDirection provides LayoutDirection.Rtl,
-                LocalContentColor provides Color.White,
-            ) {
-                App(receiver, discovery, window)
+            listOf(Icons.Rounded.Home to "الرئيسية", Icons.Rounded.Settings to "الإعدادات").forEachIndexed { i, (icon, label) ->
+                val on = i == selected
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable { onSelect(i) }.padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.size(44.dp, 32.dp).clip(CircleShape).background(if (on) C.Primary.copy(alpha = 0.18f) else Color.Transparent),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(icon, label, tint = if (on) C.Primary else C.Muted) }
+                    Text(label, fontSize = 12.sp, color = if (on) C.Primary else C.Muted)
+                }
             }
         }
     }
 }
 
+// ---------------------------------------------------------------- Home
+
 @Composable
-private fun App(receiver: Receiver, discovery: Discovery, frame: Frame) {
-    Box(Modifier.fillMaxSize().background(C.Background).padding(24.dp)) {
-        Column(Modifier.fillMaxSize()) {
-            Header()
-            Spacer(Modifier.height(20.dp))
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                SendPanel(discovery, frame, Modifier.weight(1f).fillMaxSize())
-                ReceivePanel(receiver, Modifier.weight(1f).fillMaxSize())
+private fun HomeScreen(
+    onSend: () -> Unit,
+    onReceive: () -> Unit,
+    onInvite: () -> Unit,
+    onWebShare: () -> Unit,
+    onHistory: () -> Unit,
+    onAbout: () -> Unit,
+) {
+    val history by History.entries.collectAsState()
+    Page {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+            Spacer(Modifier.height(24.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Logo(72.dp)
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Sharevo", style = MaterialTheme.typography.headlineLarge)
+                    Text("انقل ملفاتك بسرعة بدون إنترنت", color = C.Muted)
+                }
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(
+                        onClick = { menu = true },
+                        modifier = Modifier.clip(CircleShape).background(C.GlassStrong).border(1.dp, C.GlassBorder, CircleShape),
+                    ) { Icon(Icons.Rounded.Menu, "القائمة") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        MenuItem(Icons.Rounded.PersonAdd, "دعوة صديق") { menu = false; onInvite() }
+                        MenuItem(Icons.Rounded.Language, "WebShare") { menu = false; onWebShare() }
+                        MenuItem(Icons.Rounded.History, "السجل") { menu = false; onHistory() }
+                        MenuItem(Icons.Rounded.Info, "حول التطبيق") { menu = false; onAbout() }
+                    }
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Powered by Mohammed Ashraf",
-                color = C.Muted,
-                fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
+            Spacer(Modifier.height(28.dp))
+            UpdateBanner()
+            if (Updater.state !is UpdateState.None && Updater.state !is UpdateState.UpToDate && Updater.state !is UpdateState.Checking) {
+                Spacer(Modifier.height(16.dp))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                ActionCard("إرسال", "ابعت ملفات لموبايل أو جهاز تاني", Icons.AutoMirrored.Rounded.Send, C.Primary, Modifier.weight(1f), onSend)
+                ActionCard("استلام", "استقبل ملفات على اللابتوب", Icons.Rounded.Download, C.Violet, Modifier.weight(1f), onReceive)
+            }
+            Spacer(Modifier.height(28.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.History, null, tint = C.Primary)
+                Spacer(Modifier.width(8.dp))
+                Text("آخر التحويلات", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = onHistory) { Text("عرض الكل") }
+            }
+            if (history.isEmpty()) {
+                Text("لسه مفيش تحويلات. اضغط إرسال أو استلام للبدء.", color = C.Muted, modifier = Modifier.padding(vertical = 12.dp))
+            } else {
+                history.take(3).forEach { HistoryRow(it) }
+            }
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun Header() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(C.Logo),
-            contentAlignment = Alignment.Center,
-        ) { Text("⇄", fontSize = 28.sp, color = Color.White, fontWeight = FontWeight.Bold) }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text("Sharevo", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text("${Network.deviceName} · الإصدار $version", color = C.Muted, fontSize = 13.sp)
-        }
-    }
+private fun MenuItem(icon: ImageVector, label: String, onClick: () -> Unit) {
+    DropdownMenuItem(text = { Text(label) }, onClick = onClick, leadingIcon = { Icon(icon, null, tint = C.Primary) })
 }
 
 @Composable
-private fun Panel(title: String, accent: Color, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
+private fun ActionCard(title: String, subtitle: String, icon: ImageVector, accent: Color, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
     Column(
         modifier
+            .height(230.dp)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f), C.Card)))
-            .border(1.dp, accent.copy(alpha = 0.35f), shape)
-            .padding(20.dp),
+            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.35f), accent.copy(alpha = 0.08f))))
+            .border(1.dp, accent.copy(alpha = 0.5f), shape)
+            .clickable(onClick = onClick)
+            .padding(22.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
-        content()
-    }
-}
-
-@Composable
-private fun SendPanel(discovery: Discovery, frame: Frame, modifier: Modifier) {
-    val sender = remember { Sender() }
-    val scope = rememberCoroutineScope()
-    val files = remember { mutableStateListOf<File>() }
-    val peers by discovery.peers.collectAsState()
-    val status by sender.status.collectAsState()
-    var job by remember { mutableStateOf<Job?>(null) }
-    val busy = status is Status.Running
-
-    Panel("إرسال", C.Primary, modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { files.addAll(pickFiles(frame).filterNot { it in files }) }, enabled = !busy, shape = CircleShape) {
-                Text("اختيار ملفات")
-            }
-            Spacer(Modifier.width(10.dp))
-            if (files.isNotEmpty()) {
-                Text("${files.size} ملف · ${formatSize(files.sumOf { it.length() })}", color = C.Muted)
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { files.clear(); sender.reset() }, enabled = !busy) { Text("مسح") }
-            }
-        }
-        if (files.isNotEmpty()) {
-            LazyColumn(Modifier.fillMaxWidth().height(110.dp).padding(top = 6.dp)) {
-                items(files, key = { it.absolutePath }) { f ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), fontSize = 14.sp)
-                        Text(formatSize(f.length()), color = C.Muted, fontSize = 12.sp)
-                        TextButton(onClick = { files.remove(f) }, enabled = !busy) { Text("✕") }
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("الأجهزة القريبة", fontWeight = FontWeight.SemiBold)
-        Text(
-            "على الموبايل افتح Sharevo واضغط «استلام»، ولازم يكون على نفس الواي فاي بتاع اللابتوب.",
-            color = C.Muted,
-            fontSize = 12.sp,
-        )
-        Spacer(Modifier.height(8.dp))
-        if (peers.isEmpty()) {
-            Text("بندوّر على أجهزة…", color = C.Muted)
-        } else {
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(peers, key = { it.name }) { peer ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.Card).padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(C.Online))
-                        Spacer(Modifier.width(10.dp))
-                        Text(peer.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Button(
-                            onClick = { job = scope.launch { sender.send(peer, files.toList()) } },
-                            enabled = files.isNotEmpty() && !busy,
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = C.Primary.copy(alpha = 0.25f), contentColor = Color.White),
-                        ) { Text("إرسال") }
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        StatusView(status, sentence = { p -> "بيتبعت لـ ${p.peerName}" }, doneSentence = { "اتبعت لـ $it" })
-        if (busy) {
-            OutlinedButton(onClick = { job?.cancel(); sender.abort() }, shape = CircleShape) { Text("إلغاء") }
+        IconBubble(icon, 64.dp, brush = Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.6f))), tint = Color.White)
+        Column {
+            Text(title, style = MaterialTheme.typography.headlineMedium)
+            Text(subtitle, color = C.Muted)
         }
     }
 }
 
 @Composable
-private fun ReceivePanel(receiver: Receiver, modifier: Modifier) {
-    val status by receiver.status.collectAsState()
-    val announced by receiver.announced.collectAsState()
-    val folder by Settings.folder.collectAsState()
-    val history by History.entries.collectAsState()
-
-    Panel("استلام", C.Violet, modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).clip(CircleShape).background(if (announced) C.Online else Color(0xFFE5A50A)))
-            Spacer(Modifier.width(10.dp))
+fun HistoryRow(e: History.Entry) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(C.GlassFill)
+            .border(1.dp, C.GlassBorder, RoundedCornerShape(18.dp)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBubble(Icons.Rounded.InsertDriveFile, 44.dp, shape = RoundedCornerShape(12.dp), tint = if (e.sent) C.Primary else C.Violet)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            val extra = if (e.files.size > 1) " +${e.files.size - 1}" else ""
+            Text(e.files.firstOrNull().orEmpty() + extra, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (announced) "اللابتوب جاهز للاستلام وظاهر للموبايلات باسم «${Network.deviceName}»"
-                else "اللابتوب مش متصل بشبكة. وصّله بنفس الواي فاي بتاع الموبايل ثم افتح البرنامج تاني.",
-                fontSize = 14.sp,
+                "${if (e.sent) "إلى" else "من"} ${e.peer} • ${formatSize(e.bytes)} • ${relativeTime(e.time)}",
+                fontSize = 12.sp, color = C.Muted, maxLines = 1,
             )
         }
-        Spacer(Modifier.height(14.dp))
-        Text("مكان حفظ الملفات", fontWeight = FontWeight.SemiBold)
-        Text(folder.absolutePath, color = C.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Row {
-            TextButton(onClick = { openFolder(folder) }) { Text("فتح الفولدر") }
-            TextButton(onClick = { pickFolder(folder)?.let(Settings::setFolder) }) { Text("تغيير") }
-            if (folder != Settings.defaultFolder) {
-                TextButton(onClick = { Settings.setFolder(null) }) { Text("الافتراضي") }
+        Icon(Icons.Rounded.CheckCircle, null, tint = C.Online)
+    }
+}
+
+// ---------------------------------------------------------------- Update banner + About
+
+@Composable
+fun UpdateBanner() {
+    val state = Updater.state
+    if (state is UpdateState.None || state is UpdateState.UpToDate || state is UpdateState.Checking) return
+    if (state is UpdateState.Failed && state.info == null) return
+    GlassCard(Modifier.fillMaxWidth(), contentPadding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBubble(Icons.Rounded.SystemUpdate, 44.dp, shape = RoundedCornerShape(12.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when (state) {
+                        is UpdateState.Available -> "نسخة جديدة متاحة: ${state.info.versionName}"
+                        is UpdateState.Downloading -> "جارٍ تنزيل التحديث…"
+                        is UpdateState.Ready -> "التحديث جاهز للتثبيت"
+                        is UpdateState.Failed -> "تعذّر تنزيل التحديث"
+                        else -> ""
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text("الإصدار الحالي $appVersion", fontSize = 12.sp, color = C.Muted)
             }
         }
-        Spacer(Modifier.height(10.dp))
-        StatusView(status, sentence = { p -> "بيستلم من ${p.peerName}" }, doneSentence = { "اتستلم من $it" })
-        Spacer(Modifier.height(10.dp))
-        Text("آخر التحويلات", fontWeight = FontWeight.SemiBold)
-        if (history.isEmpty()) {
-            Text("لسه مفيش تحويلات.", color = C.Muted, fontSize = 13.sp)
-        } else {
-            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                items(history) { e ->
-                    val extra = if (e.files.size > 1) " +${e.files.size - 1}" else ""
-                    Text(
-                        "${if (e.sent) "↑" else "↓"} ${e.files.firstOrNull().orEmpty()}$extra · ${e.peer} · ${formatSize(e.bytes)}",
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(vertical = 3.dp),
-                    )
+        when (state) {
+            is UpdateState.Downloading -> {
+                Spacer(Modifier.height(10.dp))
+                val p = state.progress
+                if (p != null) LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+                else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            is UpdateState.Ready -> {
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(onClick = Updater::install, shape = CircleShape) { Text("تثبيت") }
                 }
             }
+            is UpdateState.Available, is UpdateState.Failed -> {
+                if (state is UpdateState.Failed) Text(state.reason, fontSize = 12.sp, color = C.Muted)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    TextButton(onClick = Updater::dismiss) { Text("لاحقاً") }
+                    Button(onClick = Updater::start, shape = CircleShape) { Text(if (state is UpdateState.Failed) "إعادة المحاولة" else "تحديث الآن") }
+                }
+            }
+            else -> Unit
         }
     }
 }
 
 @Composable
-private fun StatusView(status: Status, sentence: (Progress) -> String, doneSentence: (String) -> String) {
-    val speed = remember { SpeedTracker() }
-    when (status) {
-        Status.Idle -> Unit
-        is Status.Running -> {
-            val p = status.progress
-            speed.update(p.peerName + p.fileCount + p.totalBytes, p.bytesDone)
-            Text("${sentence(p)} · ${p.fileName} (${p.fileIndex + 1}/${p.fileCount})", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(6.dp))
-            val f = p.fraction
-            if (f != null) LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth())
-            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(4.dp))
-            val sizes = if (p.totalBytes > 0) "${formatSize(p.bytesDone)} / ${formatSize(p.totalBytes)}" else formatSize(p.bytesDone)
-            val left = speed.secondsLeft(p.bytesDone, p.totalBytes)
-            val rate = if (speed.bytesPerSecond > 0) " · ${SpeedTracker.formatSpeed(speed.bytesPerSecond)}" else ""
-            val eta = if (left != null) " · الوقت المتبقي ${SpeedTracker.formatDuration(left)}" else ""
-            Text(sizes + rate + eta, fontSize = 13.sp, color = C.Primary)
+fun AboutDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("إغلاق") } },
+        text = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Logo(72.dp)
+                Spacer(Modifier.height(12.dp))
+                Text("Sharevo", style = MaterialTheme.typography.headlineSmall)
+                Text("الإصدار $appVersion", color = C.Muted)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Sharevo لنقل الملفات بسرعة بين الهواتف والكمبيوتر بدون إنترنت، عبر نفس الشبكة.",
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(16.dp))
+                Text("Powered by Mohammed Ashraf", color = C.Muted, fontSize = 13.sp)
+            }
+        },
+    )
+}
+
+// ---------------------------------------------------------------- Settings (+ profile)
+
+@Composable
+private fun SettingsScreen(receiver: Receiver, onAbout: () -> Unit) {
+    val name by Settings.name.collectAsState()
+    val folder by Settings.folder.collectAsState()
+    var editing by remember { mutableStateOf(false) }
+
+    Page(maxWidth = 760.dp) {
+        TopBar("الإعدادات", onBack = null)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+            GlassCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBubble(Icons.Rounded.Person, 60.dp, brush = C.Logo, tint = Color.White)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.titleLarge)
+                        Text("ده الاسم اللي بيظهر للموبايلات", fontSize = 12.sp, color = C.Muted)
+                    }
+                    IconButton(onClick = { editing = true }) { Icon(Icons.Rounded.Edit, "تغيير الاسم", tint = C.Muted) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            UpdateBanner()
+            Spacer(Modifier.height(16.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
+                SettingRow(Icons.Rounded.FolderOpen, "مكان حفظ الملفات المستلمة", folder.absolutePath) {
+                    chooseFolder(folder)?.let(Settings::setFolder)
+                }
+                if (folder != Settings.defaultFolder) {
+                    TextButton(onClick = { Settings.setFolder(null) }, modifier = Modifier.padding(start = 48.dp)) {
+                        Text("رجوع للمكان الافتراضي")
+                    }
+                }
+                HorizontalDivider(color = C.GlassBorder, modifier = Modifier.padding(vertical = 4.dp))
+                SettingRow(
+                    Icons.Rounded.SystemUpdate,
+                    "البحث عن تحديث",
+                    when (val s = Updater.state) {
+                        UpdateState.Checking -> "جارٍ البحث عن تحديث…"
+                        UpdateState.UpToDate -> "أنت تستخدم أحدث نسخة"
+                        is UpdateState.Failed -> if (s.info == null) "تعذّر الاتصال: ${s.reason}" else "الإصدار $appVersion"
+                        else -> "الإصدار $appVersion"
+                    },
+                ) { Updater.checkNow() }
+                HorizontalDivider(color = C.GlassBorder, modifier = Modifier.padding(vertical = 4.dp))
+                SettingRow(Icons.Rounded.Info, "حول التطبيق", "Sharevo", onAbout)
+            }
+            Spacer(Modifier.height(20.dp))
+            Text("Powered by Mohammed Ashraf", color = C.Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Spacer(Modifier.height(24.dp))
         }
-        is Status.Completed -> {
-            val avg = remember(status) { speed.average() }
-            val extra = if (avg > 0 && speed.doneBytes > 0) " · ${formatSize(speed.doneBytes)} بمتوسط ${SpeedTracker.formatSpeed(avg)}" else ""
-            Text("✓ ${doneSentence(status.peerName)}: ${status.fileNames.size} ملف$extra", color = C.Online)
-        }
-        is Status.Failed -> Text("حصلت مشكلة: ${status.reason}", color = Color(0xFFFF6B6B), fontSize = 13.sp)
+    }
+
+    if (editing) {
+        var text by remember { mutableStateOf(name) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("اسم الجهاز") },
+            text = { OutlinedTextField(text, { text = it.take(60) }, singleLine = true) },
+            confirmButton = {
+                TextButton(onClick = {
+                    Settings.setName(text)
+                    receiver.reannounce()
+                    editing = false
+                }) { Text("حفظ") }
+            },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text("إلغاء") } },
+        )
     }
 }
 
-private fun pickFiles(frame: Frame): List<File> {
-    val dialog = FileDialog(frame, "اختيار ملفات", FileDialog.LOAD).apply {
-        isMultipleMode = true
-        isVisible = true
-    }
-    return dialog.files?.toList().orEmpty().filter { it.isFile }
-}
-
-private fun pickFolder(current: File): File? {
-    val chooser = JFileChooser(current.takeIf { it.exists() } ?: File(System.getProperty("user.home"))).apply {
+fun chooseFolder(current: java.io.File): java.io.File? {
+    val chooser = JFileChooser(current.takeIf { it.exists() } ?: java.io.File(System.getProperty("user.home"))).apply {
         fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
         dialogTitle = "مكان حفظ الملفات المستلمة"
     }
     return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
-}
-
-private fun openFolder(dir: File) {
-    runCatching {
-        dir.mkdirs()
-        Desktop.getDesktop().open(dir)
-    }
 }

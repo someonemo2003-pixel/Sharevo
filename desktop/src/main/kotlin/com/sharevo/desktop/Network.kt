@@ -5,13 +5,8 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 object Network {
-    /** This PC's name, shown on the phones. */
-    val deviceName: String by lazy {
-        (System.getenv("COMPUTERNAME") ?: runCatching { InetAddress.getLocalHost().hostName }.getOrNull())
-            ?.takeIf { it.isNotBlank() }
-            ?.take(60)
-            ?: "Sharevo PC"
-    }
+    /** This PC's name, shown on the phones (editable in Settings). */
+    val deviceName: String get() = Settings.name.value
 
     private val virtualHints = listOf("virtual", "vmware", "vbox", "hyper-v", "vethernet", "docker", "wsl", "loopback", "bluetooth", "tap", "tun")
 
