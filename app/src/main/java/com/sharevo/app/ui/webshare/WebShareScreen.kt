@@ -82,11 +82,13 @@ fun WebShareScreen(vm: SendViewModel, onPickFiles: () -> Unit, onExit: () -> Uni
                     QrCode(url, Modifier.align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(12.dp))
                     SelectionContainer {
-                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            state.urls.forEach {
-                                Text(it, style = MaterialTheme.typography.titleSmall, color = SharevoColors.Primary)
-                            }
-                        }
+                        Text(
+                            url,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = SharevoColors.Primary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
                 Spacer(Modifier.height(8.dp))

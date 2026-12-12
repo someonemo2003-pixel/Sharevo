@@ -118,7 +118,7 @@
     <string name="webshare_running">WebShare is running</string>
     <string name="webshare_browser">Browser</string>
     <string name="webshare_step_open">Scan the code or open the address in the other device\'s browser</string>
-    <string name="webshare_no_network">No network. Turn on the hotspot below or join a Wi‑Fi network.</string>
+    <string name="webshare_no_network">Not connected to Wi-Fi. Join the same Wi-Fi as the other device, or tap “Turn on hotspot” below. (Mobile data can’t be used to share with nearby devices.)</string>
     <string name="webshare_same_network">The other device must be on the same Wi‑Fi or connected to this phone\'s hotspot.</string>
     <string name="webshare_hotspot_title">Other device not on the same network?</string>
     <string name="webshare_hotspot_hint">Start a hotspot on this phone and connect the other device to it.</string>

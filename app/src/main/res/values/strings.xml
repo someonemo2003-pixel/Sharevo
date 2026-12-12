@@ -119,7 +119,7 @@
     <string name="webshare_running">WebShare يعمل</string>
     <string name="webshare_browser">متصفح</string>
     <string name="webshare_step_open">امسح الرمز أو افتح العنوان في متصفح الجهاز الآخر</string>
-    <string name="webshare_no_network">لا توجد شبكة. شغّل نقطة الاتصال بالأسفل أو اتصل بشبكة واي فاي.</string>
+    <string name="webshare_no_network">الهاتف غير متصل بواي فاي. اتصل بنفس شبكة الواي فاي مع الجهاز الآخر، أو اضغط «تشغيل نقطة اتصال» بالأسفل. (بيانات الهاتف لا تصلح للمشاركة مع الأجهزة القريبة.)</string>
     <string name="webshare_same_network">يجب أن يكون الجهاز الآخر على نفس شبكة الواي فاي أو متصلاً بنقطة اتصال هذا الهاتف.</string>
     <string name="webshare_hotspot_title">الجهاز الآخر ليس على نفس الشبكة؟</string>
     <string name="webshare_hotspot_hint">شغّل نقطة اتصال من هذا الهاتف، ثم يتصل بها الجهاز الآخر.</string>

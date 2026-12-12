@@ -86,25 +86,51 @@ class WebShareService : Service() {
         s.start()
         server = s
         refreshUrls()
+        pollHandler.removeCallbacks(poller)
+        pollHandler.postDelayed(poller, 3_000)
     }
 
-    /** Addresses the other device can open: one per active network interface (Wi-Fi, hotspot...). */
+    /**
+     * The one address the other device can open. Only Wi-Fi, hotspot, Wi-Fi Direct and tethering
+     * interfaces count: mobile-data interfaces (rmnet, ccmni, IMS for VoLTE...) have carrier-private
+     * addresses that no nearby device can reach, so they are never shown.
+     */
     private fun refreshUrls() {
         val port = server?.port ?: return
-        val addresses = runCatching {
+        val hotspotOn = hotspot != null
+        val address = runCatching {
             NetworkInterface.getNetworkInterfaces().toList()
-                .filter { it.isUp && !it.isLoopback }
-                .sortedBy { if (it.name.startsWith("wlan")) 0 else 1 }
+                .filter { it.isUp && !it.isLoopback && isLocalInterface(it.name) }
+                // With our hotspot on, the hotspot interface (not the Wi-Fi client wlan0) is what others join.
+                .sortedBy { nif ->
+                    val client = nif.name == "wlan0"
+                    when {
+                        hotspotOn && !client -> 0
+                        client -> 1
+                        else -> 2
+                    }
+                }
                 .flatMap { nif -> nif.inetAddresses.toList().filterIsInstance<Inet4Address>() }
-                .map { it.hostAddress }
-                .filterNot { it.isNullOrBlank() }
-                .distinct()
-        }.getOrDefault(emptyList())
-        _state.value = _state.value.copy(
-            running = true,
-            urls = addresses.map { "http://$it:$port/$token" },
-        )
+                .mapNotNull { it.hostAddress?.takeIf(String::isNotBlank) }
+                .firstOrNull()
+        }.getOrNull()
+        val urls = listOfNotNull(address?.let { "http://$it:$port/$token" })
+        if (_state.value.urls != urls || !_state.value.running) {
+            _state.value = _state.value.copy(running = true, urls = urls)
+        }
     }
+
+    private fun isLocalInterface(name: String): Boolean =
+        LOCAL_PREFIXES.any { name.startsWith(it) }
+
+    /** Wi-Fi can be turned on or joined while WebShare is open, so re-check the address now and then. */
+    private val poller = object : Runnable {
+        override fun run() {
+            refreshUrls()
+            if (server != null) pollHandler.postDelayed(this, 3_000)
+        }
+    }
+    private val pollHandler = Handler(Looper.getMainLooper())
 
     @SuppressLint("MissingPermission")
     private fun startHotspot() {
@@ -185,6 +211,7 @@ class WebShareService : Service() {
     }
 
     override fun onDestroy() {
+        pollHandler.removeCallbacks(poller)
         hotspot?.close()
         hotspot = null
         server?.stop()
@@ -206,6 +233,11 @@ class WebShareService : Service() {
         private const val ACTION_HOTSPOT_OFF = "hotspot_off"
 
         private val _state = MutableStateFlow(WebShareState())
+
+        /** Interface names of Wi-Fi, hotspot, Wi-Fi Direct, USB / Bluetooth / Ethernet tethering. */
+        private val LOCAL_PREFIXES = listOf(
+            "wlan", "swlan", "ap", "softap", "wifi", "p2p", "eth", "rndis", "usb", "ncm", "bt-pan", "bnep",
+        )
         val state: StateFlow<WebShareState> = _state.asStateFlow()
 
         /** Files offered for download; set by the WebShare screen. */
