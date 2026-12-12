@@ -43,7 +43,7 @@ fun CategoryChip(icon: ImageVector, label: String, selected: Boolean, onClick: (
         Modifier
             .height(36.dp)
             .clip(shape)
-            .background(if (selected) SharevoColors.Primary else Color.White.copy(alpha = 0.55f))
+            .background(if (selected) SharevoColors.Primary else SharevoColors.GlassStrong)
             .border(1.dp, if (selected) SharevoColors.Primary else SharevoColors.GlassBorder, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),

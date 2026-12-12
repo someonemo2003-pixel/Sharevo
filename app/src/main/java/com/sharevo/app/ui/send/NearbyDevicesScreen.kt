@@ -206,7 +206,7 @@ private fun DevicesPanel(peers: List<PeerDevice>, onConnect: (PeerDevice) -> Uni
             LazyColumn(Modifier.fillMaxWidth().height((minOf(peers.size, 3) * 76).dp)) {
                 items(peers, key = { it.id }) { peer ->
                     DeviceRow(peer, onConnect)
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.7f))
+                    HorizontalDivider(color = SharevoColors.GlassBorder)
                 }
             }
         }
@@ -251,7 +251,7 @@ private fun DeviceRow(peer: PeerDevice, onConnect: (PeerDevice) -> Unit) {
             onClick = { onConnect(peer) },
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color.White.copy(alpha = 0.85f),
+                containerColor = SharevoColors.Primary.copy(alpha = 0.18f),
                 contentColor = SharevoColors.Primary,
             ),
         ) { Text(stringResource(R.string.nearby_connect)) }

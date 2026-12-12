@@ -135,4 +135,8 @@
     <string name="webshare_stop">إيقاف WebShare</string>
     <string name="webshare_hotspot_open">الشبكة: %1$s\nمفتوحة، بدون كلمة مرور</string>
     <string name="received_files">الملفات المستلمة</string>
+    <string name="home_menu">القائمة</string>
+    <string name="home_recent">آخر التحويلات</string>
+    <string name="home_see_all">عرض الكل</string>
+    <string name="home_recent_empty">ستظهر هنا الملفات التي ترسلها أو تستقبلها.</string>
 </resources>

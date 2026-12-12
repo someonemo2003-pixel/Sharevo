@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.runtime.Composable
@@ -36,11 +35,10 @@ import com.sharevo.app.ui.tabs.ProfileTab
 import com.sharevo.app.update.UpdateViewModel
 
 /** Full-screen flows shown on top of the tabs. */
-enum class Overlay { None, Send, Receive, WebShare, WebSharePick, Invite, ReceivedFiles }
+enum class Overlay { None, Send, Receive, WebShare, WebSharePick, Invite, ReceivedFiles, History }
 
 private const val TAB_HOME = 0
-private const val TAB_HISTORY = 1
-private const val TAB_PROFILE = 2
+private const val TAB_PROFILE = 1
 
 @Composable
 fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
@@ -74,6 +72,12 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
             onSend = { overlay = Overlay.WebShare },
             actionLabel = stringResource(R.string.action_done),
         )
+        Overlay.History -> AppBackground {
+            HistoryTab(
+                onOpenReceived = { overlay = Overlay.ReceivedFiles },
+                onBack = { overlay = Overlay.None },
+            )
+        }
         Overlay.ReceivedFiles -> AppBackground {
             FilesTab(onBack = { overlay = Overlay.None })
         }
@@ -94,8 +98,9 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
                             onReceive = { overlay = Overlay.Receive },
                             onInvite = { overlay = Overlay.Invite },
                             onWebShare = { overlay = Overlay.WebShare },
+                            onHistory = { overlay = Overlay.History },
+                            onReceivedFiles = { overlay = Overlay.ReceivedFiles },
                         )
-                        TAB_HISTORY -> HistoryTab(onOpenReceived = { overlay = Overlay.ReceivedFiles })
                         else -> ProfileTab(
                             updateState = updates.state,
                             onCheckUpdate = updates::checkNow,
@@ -108,7 +113,6 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
                 GlassBottomBar(
                     items = listOf(
                         BottomItem(Icons.Rounded.Home, stringResource(R.string.tab_home)),
-                        BottomItem(Icons.Rounded.History, stringResource(R.string.tab_history)),
                         BottomItem(Icons.Rounded.Person, stringResource(R.string.tab_profile)),
                     ),
                     selected = tab,

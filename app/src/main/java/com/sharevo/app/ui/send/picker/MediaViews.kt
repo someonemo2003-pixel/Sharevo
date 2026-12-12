@@ -68,7 +68,7 @@ fun MediaGrid(items: List<MediaItem>, vm: SendViewModel, modifier: Modifier = Mo
                 Modifier
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.5f))
+                    .background(SharevoColors.GlassFill)
                     .clickable { vm.toggle(picked) }
             ) {
                 AsyncImage(
@@ -116,7 +116,7 @@ fun FolderGrid(
             Column(
                 Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.5f))
+                    .background(SharevoColors.GlassFill)
                     .clickable { onOpen(folder) }
             ) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1.2f)) {

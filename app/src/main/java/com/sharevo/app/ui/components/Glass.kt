@@ -31,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -56,33 +55,25 @@ fun AppBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.(
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            // Moon
+            // Soft blue glows, top corner and lower side
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(Color.White.copy(alpha = 0.75f), Color.White.copy(alpha = 0.0f)),
-                    center = Offset(w * 0.82f, h * 0.20f),
-                    radius = w * 0.22f,
+                    listOf(SharevoColors.Glow.copy(alpha = 0.55f), Color.Transparent),
+                    center = Offset(w * 0.85f, h * 0.05f),
+                    radius = w * 0.75f,
                 ),
-                radius = w * 0.22f,
-                center = Offset(w * 0.82f, h * 0.20f),
+                radius = w * 0.75f,
+                center = Offset(w * 0.85f, h * 0.05f),
             )
-            // Far hills
-            val far = Path().apply {
-                moveTo(0f, h * 0.30f)
-                quadraticTo(w * 0.18f, h * 0.22f, w * 0.35f, h * 0.29f)
-                quadraticTo(w * 0.55f, h * 0.20f, w * 0.75f, h * 0.28f)
-                quadraticTo(w * 0.90f, h * 0.24f, w, h * 0.29f)
-                lineTo(w, h); lineTo(0f, h); close()
-            }
-            drawPath(far, SharevoColors.Hill.copy(alpha = 0.25f))
-            // Near hills
-            val near = Path().apply {
-                moveTo(0f, h * 0.86f)
-                quadraticTo(w * 0.25f, h * 0.78f, w * 0.5f, h * 0.88f)
-                quadraticTo(w * 0.78f, h * 0.80f, w, h * 0.86f)
-                lineTo(w, h); lineTo(0f, h); close()
-            }
-            drawPath(near, Color.White.copy(alpha = 0.35f))
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(SharevoColors.Glow.copy(alpha = 0.30f), Color.Transparent),
+                    center = Offset(w * 1.0f, h * 0.85f),
+                    radius = w * 0.6f,
+                ),
+                radius = w * 0.6f,
+                center = Offset(w * 1.0f, h * 0.85f),
+            )
         }
         content()
     }
@@ -125,9 +116,9 @@ fun IconBubble(
             .clip(shape)
             .then(
                 if (brush != null) Modifier.background(brush)
-                else Modifier.background(Color.White.copy(alpha = 0.65f))
+                else Modifier.background(SharevoColors.GlassStrong)
             )
-            .border(1.dp, Color.White.copy(alpha = 0.9f), shape),
+            .border(1.dp, SharevoColors.GlassBorder, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))

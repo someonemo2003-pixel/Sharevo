@@ -134,4 +134,8 @@
     <string name="webshare_stop">Stop WebShare</string>
     <string name="webshare_hotspot_open">Network: %1$s\nOpen, no password</string>
     <string name="received_files">Received files</string>
+    <string name="home_menu">Menu</string>
+    <string name="home_recent">Recent Transfers</string>
+    <string name="home_see_all">See All</string>
+    <string name="home_recent_empty">Files you send or receive will show up here.</string>
 </resources>

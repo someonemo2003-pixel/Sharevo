@@ -39,7 +39,7 @@ fun GlassBottomBar(items: List<BottomItem>, selected: Int, onSelect: (Int) -> Un
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.65f))
+            .background(SharevoColors.BarFill)
             .border(1.dp, SharevoColors.GlassBorder, shape)
             .padding(vertical = 8.dp),
     ) {

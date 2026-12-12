@@ -1,9 +1,7 @@
 package com.sharevo.app.ui.home
 
-import android.os.Environment
-import android.os.StatFs
+import android.text.format.DateUtils
 import android.text.format.Formatter
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,32 +24,40 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sharevo.app.R
+import com.sharevo.app.data.HistoryEntry
+import com.sharevo.app.data.HistoryStore
 import com.sharevo.app.ui.components.GlassCard
 import com.sharevo.app.ui.components.IconBubble
 import com.sharevo.app.ui.theme.SharevoColors
@@ -68,6 +74,8 @@ fun HomeScreen(
     onReceive: () -> Unit,
     onInvite: () -> Unit,
     onWebShare: () -> Unit,
+    onHistory: () -> Unit,
+    onReceivedFiles: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -77,45 +85,45 @@ fun HomeScreen(
             .statusBarsPadding()
             .padding(horizontal = 20.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        ) {
-            TopPill(Icons.Rounded.PersonAdd, stringResource(R.string.invite_title), onInvite)
-            TopPill(Icons.Rounded.Language, stringResource(R.string.webshare_title), onWebShare)
-        }
-        Header()
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
+        Header(onInvite, onWebShare, onHistory, onReceivedFiles)
+        Spacer(Modifier.height(36.dp))
 
         UpdateBanner(updateState, onUpdate, onInstallUpdate, onDismissUpdate)
         if (updateState !is UpdateState.None) Spacer(Modifier.height(16.dp))
 
-        SendReceiveCard(onSend, onReceive)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            ActionCard(
+                icon = Icons.AutoMirrored.Rounded.Send,
+                title = stringResource(R.string.action_send),
+                subtitle = stringResource(R.string.home_send_sub),
+                accent = SharevoColors.Primary,
+                onClick = onSend,
+                modifier = Modifier.weight(1f),
+            )
+            ActionCard(
+                icon = Icons.Rounded.Download,
+                title = stringResource(R.string.action_receive),
+                subtitle = stringResource(R.string.home_receive_sub),
+                accent = SharevoColors.Violet,
+                onClick = onReceive,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(32.dp))
+        RecentTransfers(onSeeAll = onHistory)
         Spacer(Modifier.height(24.dp))
     }
 }
 
-/** Small glass pill button used for the Invite / WebShare shortcuts. */
 @Composable
-private fun TopPill(icon: ImageVector, label: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        Modifier
-            .clip(shape)
-            .background(Color.White.copy(alpha = 0.6f))
-            .border(1.dp, SharevoColors.GlassBorder, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = SharevoColors.Primary, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = SharevoColors.Navy)
-    }
-}
-
-@Composable
-private fun Header() {
+private fun Header(
+    onInvite: () -> Unit,
+    onWebShare: () -> Unit,
+    onHistory: () -> Unit,
+    onReceivedFiles: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconBubble(
             Icons.Rounded.SwapHoriz,
@@ -125,7 +133,7 @@ private fun Header() {
             shape = RoundedCornerShape(24.dp),
         )
         Spacer(Modifier.width(16.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineLarge,
@@ -133,63 +141,71 @@ private fun Header() {
             )
             Text(
                 stringResource(R.string.home_tagline_short),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = SharevoColors.Muted,
             )
         }
-    }
-}
-
-@Composable
-private fun SendReceiveCard(onSend: () -> Unit, onReceive: () -> Unit) {
-    GlassCard(Modifier.fillMaxWidth(), contentPadding = 12.dp) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BigAction(
-                icon = Icons.AutoMirrored.Rounded.Send,
-                title = stringResource(R.string.action_send),
-                subtitle = stringResource(R.string.home_send_sub),
-                filled = true,
-                onClick = onSend,
-                modifier = Modifier.weight(1f),
-            )
-            Box(Modifier.width(1.dp).height(120.dp).background(Color.White.copy(alpha = 0.8f)))
-            BigAction(
-                icon = Icons.Rounded.Download,
-                title = stringResource(R.string.action_receive),
-                subtitle = stringResource(R.string.home_receive_sub),
-                filled = false,
-                onClick = onReceive,
-                modifier = Modifier.weight(1f),
-            )
+        Box {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(SharevoColors.GlassStrong)
+                    .border(1.dp, SharevoColors.GlassBorder, CircleShape)
+                    .clickable { menuOpen = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Menu, stringResource(R.string.home_menu), tint = SharevoColors.Navy)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                MenuItem(Icons.Rounded.PersonAdd, stringResource(R.string.invite_title)) { menuOpen = false; onInvite() }
+                MenuItem(Icons.Rounded.Language, stringResource(R.string.webshare_title)) { menuOpen = false; onWebShare() }
+                MenuItem(Icons.Rounded.History, stringResource(R.string.tab_history)) { menuOpen = false; onHistory() }
+                MenuItem(Icons.Rounded.FolderOpen, stringResource(R.string.received_files)) { menuOpen = false; onReceivedFiles() }
+            }
         }
     }
 }
 
 @Composable
-private fun BigAction(
+private fun MenuItem(icon: ImageVector, label: String, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        leadingIcon = { Icon(icon, null, tint = SharevoColors.Primary) },
+        onClick = onClick,
+    )
+}
+
+/** Tall glass card with a coloured glow, for Send and Receive. */
+@Composable
+private fun ActionCard(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    filled: Boolean,
+    accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shape = RoundedCornerShape(32.dp)
     Column(
         modifier
-            .clip(RoundedCornerShape(20.dp))
+            .height(240.dp)
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(accent.copy(alpha = 0.10f), accent.copy(alpha = 0.04f), accent.copy(alpha = 0.22f))
+                )
+            )
+            .border(1.5.dp, accent.copy(alpha = 0.55f), shape)
             .clickable(onClick = onClick)
-            .padding(vertical = 16.dp, horizontal = 8.dp),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconBubble(
-            icon,
-            size = 96.dp,
-            brush = if (filled) SharevoColors.SendGradient else null,
-            tint = if (filled) Color.White else SharevoColors.Primary,
-        )
-        Spacer(Modifier.height(14.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge, color = SharevoColors.Navy)
-        Spacer(Modifier.height(4.dp))
+        Icon(icon, null, tint = accent, modifier = Modifier.size(64.dp))
+        Spacer(Modifier.height(18.dp))
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = SharevoColors.Navy)
+        Spacer(Modifier.height(6.dp))
         Text(
             subtitle,
             style = MaterialTheme.typography.bodyMedium,
@@ -199,3 +215,68 @@ private fun BigAction(
     }
 }
 
+@Composable
+private fun RecentTransfers(onSeeAll: () -> Unit) {
+    val context = LocalContext.current
+    val entries by remember { HistoryStore.entries(context) }.collectAsState()
+    val recent = entries.orEmpty().take(3)
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.History, null, tint = SharevoColors.Muted)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            stringResource(R.string.home_recent),
+            style = MaterialTheme.typography.titleLarge,
+            color = SharevoColors.Navy,
+            modifier = Modifier.weight(1f),
+        )
+        Row(
+            Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onSeeAll).padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.home_see_all), color = SharevoColors.Muted, style = MaterialTheme.typography.bodyMedium)
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = SharevoColors.Muted)
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    if (recent.isEmpty()) {
+        GlassCard(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.home_recent_empty), color = SharevoColors.Muted, style = MaterialTheme.typography.bodyMedium)
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            recent.forEach { RecentRow(it) }
+        }
+    }
+}
+
+@Composable
+private fun RecentRow(entry: HistoryEntry) {
+    val context = LocalContext.current
+    val title = entry.fileNames.firstOrNull().orEmpty() +
+        if (entry.fileNames.size > 1) "  +${entry.fileNames.size - 1}" else ""
+    GlassCard(Modifier.fillMaxWidth(), contentPadding = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBubble(Icons.Rounded.Description, size = 52.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = SharevoColors.Navy,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    buildString {
+                        if (entry.totalBytes > 0) append(Formatter.formatShortFileSize(context, entry.totalBytes)).append(" • ")
+                        append(DateUtils.getRelativeTimeSpanString(entry.timeMillis))
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SharevoColors.Muted,
+                )
+            }
+            Icon(Icons.Rounded.CheckCircle, null, tint = SharevoColors.Online, modifier = Modifier.size(28.dp))
+        }
+    }
+}

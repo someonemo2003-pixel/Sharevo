@@ -230,7 +230,7 @@ private fun SelectionBar(vm: SendViewModel, onSend: () -> Unit, label: String) {
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.75f))
+            .background(SharevoColors.BarFill)
             .border(1.dp, SharevoColors.GlassBorder, shape)
             .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

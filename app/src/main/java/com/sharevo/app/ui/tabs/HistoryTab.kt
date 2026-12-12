@@ -41,14 +41,17 @@ import com.sharevo.app.ui.components.IconBubble
 import com.sharevo.app.ui.theme.SharevoColors
 
 @Composable
-fun HistoryTab(onOpenReceived: () -> Unit, modifier: Modifier = Modifier) {
+fun HistoryTab(onOpenReceived: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val entries by remember { HistoryStore.entries(context) }.collectAsState()
     val list = entries.orEmpty()
 
+    androidx.activity.compose.BackHandler(onBack = onBack)
+
     TabPage(
         title = stringResource(R.string.tab_history),
         modifier = modifier,
+        onBack = onBack,
         action = {
             IconButton(onClick = onOpenReceived) {
                 Icon(Icons.Rounded.FolderOpen, stringResource(R.string.received_files), tint = SharevoColors.Primary)
