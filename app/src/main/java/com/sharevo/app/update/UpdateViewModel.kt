@@ -13,6 +13,9 @@ import java.io.File
 
 sealed interface UpdateState {
     data object None : UpdateState
+    data object Checking : UpdateState
+    /** A manual check found nothing newer. */
+    data object UpToDate : UpdateState
     data class Available(val info: UpdateInfo) : UpdateState
     data class Downloading(val info: UpdateInfo, val progress: Float?) : UpdateState
     /** Downloaded; waiting for the user to allow installs or confirm the installer. */
@@ -34,6 +37,16 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val info = runCatching { AppUpdater.check() }.getOrNull()
             if (info != null) state = UpdateState.Available(info)
+        }
+    }
+
+    /** Manual check from the profile screen. */
+    fun checkNow() {
+        if (state is UpdateState.Downloading || state is UpdateState.Checking) return
+        state = UpdateState.Checking
+        viewModelScope.launch {
+            val info = runCatching { AppUpdater.check() }.getOrNull()
+            state = if (info != null) UpdateState.Available(info) else UpdateState.UpToDate
         }
     }
 

@@ -44,4 +44,37 @@
     <string name="update_allow_hint">If asked, allow Sharevo to install apps, then come back and tap Install.</string>
     <string name="update_install">Install</string>
     <string name="update_failed">Could not download the update</string>
+
+    <string name="home_tagline_short">Share • Connect • Transfer</string>
+    <string name="home_send_sub">Send files to nearby devices</string>
+    <string name="home_receive_sub">Receive files from nearby devices</string>
+    <string name="home_quick_actions">Quick Actions</string>
+    <string name="home_file_manager">File Manager</string>
+    <string name="quick_photos">Photos</string>
+    <string name="quick_videos">Videos</string>
+    <string name="quick_apps">Apps (APK)</string>
+    <string name="quick_files">Files &amp; Folders</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_history">History</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_profile">Profile</string>
+    <string name="nearby_title">Nearby Devices</string>
+    <string name="nearby_refresh">Refresh</string>
+    <string name="nearby_looking">Looking for devices…</string>
+    <string name="nearby_available">Available Devices (%1$d)</string>
+    <string name="nearby_device_available">Available</string>
+    <string name="nearby_connect">Connect</string>
+    <string name="receive_visible_as">Nearby devices see you by this name</string>
+    <string name="history_clear">Clear</string>
+    <string name="history_empty">No transfers yet. Files you send or receive will show up here.</string>
+    <string name="history_sent_to">Sent to %1$s</string>
+    <string name="history_received_from">Received from %1$s</string>
+    <string name="history_files_count">Files: %1$d</string>
+    <string name="files_empty">You have not received any files yet.</string>
+    <string name="profile_name_hint">You can change your device name in the phone settings</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">You have the latest version</string>
+    <string name="update_auto_hint">Sharevo checks for updates automatically when it opens</string>
+    <string name="update_check">Check for updates</string>
+    <string name="apps_add">Add (%1$d)</string>
 </resources>

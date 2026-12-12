@@ -8,9 +8,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -28,7 +31,11 @@ import com.sharevo.app.R
 import com.sharevo.app.transfer.DeviceName
 import com.sharevo.app.transfer.ReceiveService
 import com.sharevo.app.transfer.TransferStatus
+import com.sharevo.app.ui.components.GlassCard
+import com.sharevo.app.ui.components.GlassScreen
+import com.sharevo.app.ui.components.IconBubble
 import com.sharevo.app.ui.components.TransferStatusView
+import com.sharevo.app.ui.theme.SharevoColors
 
 @Composable
 fun ReceiveScreen(onExit: () -> Unit) {
@@ -56,21 +63,36 @@ fun ReceiveScreen(onExit: () -> Unit) {
     }
     BackHandler(onBack = leave)
 
-    ScreenScaffold(title = stringResource(R.string.receive_title), onBack = leave) { padding ->
+    GlassScreen(stringResource(R.string.receive_title), onBack = leave) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+            Modifier.weight(1f).fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            TransferStatusView(status = status, sending = false)
+            IconBubble(
+                Icons.Rounded.PhoneAndroid,
+                size = 96.dp,
+                brush = SharevoColors.LogoGradient,
+                tint = Color.White,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(deviceName, style = MaterialTheme.typography.titleLarge, color = SharevoColors.Navy)
+            Text(
+                stringResource(R.string.receive_visible_as),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SharevoColors.Muted,
+            )
             Spacer(Modifier.height(24.dp))
-            Text(stringResource(R.string.receive_device_name, deviceName))
+            GlassCard(Modifier.fillMaxWidth()) {
+                TransferStatusView(status = status, sending = false)
+            }
             if (status !is TransferStatus.Running) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     stringResource(R.string.receive_hint),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = SharevoColors.Muted,
                 )
             }
         }

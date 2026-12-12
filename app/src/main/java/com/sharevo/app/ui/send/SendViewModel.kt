@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.sharevo.app.data.HistoryEntry
+import com.sharevo.app.data.HistoryStore
 import com.sharevo.app.transfer.FileSender
 import com.sharevo.app.transfer.PeerDevice
 import com.sharevo.app.transfer.PeerDiscovery
@@ -52,6 +54,10 @@ class SendViewModel(app: Application) : AndroidViewModel(app) {
             .forEach { files += context.describe(it) }
     }
 
+    fun addPicked(picked: List<PickedFile>) {
+        picked.filter { p -> files.none { it.uri == p.uri } }.forEach { files += it }
+    }
+
     fun removeFile(file: PickedFile) {
         files.remove(file)
     }
@@ -70,12 +76,28 @@ class SendViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 sender.send(peer, toSend) { _status.value = TransferStatus.Running(it) }
                 _status.value = TransferStatus.Completed(peer.name, toSend.map { it.name })
+                HistoryStore.add(
+                    getApplication(),
+                    HistoryEntry(
+                        sent = true,
+                        peerName = peer.name,
+                        fileNames = toSend.map { it.name },
+                        totalBytes = toSend.sumOf { maxOf(it.size, 0L) },
+                        timeMillis = System.currentTimeMillis(),
+                    ),
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _status.value = TransferStatus.Failed(e.message ?: e.javaClass.simpleName)
             }
         }
+    }
+
+    /** Restarts the device search (refresh button on the radar screen). */
+    fun refreshDevices() {
+        discovery.stop()
+        discovery.start()
     }
 
     /** Back button: steps back one stage, cancelling whatever is running. */

@@ -45,4 +45,37 @@
     <string name="update_allow_hint">إذا طُلب منك، اسمح لـ Sharevo بتثبيت التطبيقات ثم ارجع واضغط «تثبيت».</string>
     <string name="update_install">تثبيت</string>
     <string name="update_failed">تعذّر تنزيل التحديث</string>
+
+    <string name="home_tagline_short">مشاركة • اتصال • نقل</string>
+    <string name="home_send_sub">أرسل الملفات إلى الأجهزة القريبة</string>
+    <string name="home_receive_sub">استقبل الملفات من الأجهزة القريبة</string>
+    <string name="home_quick_actions">اختصارات سريعة</string>
+    <string name="home_file_manager">مدير الملفات</string>
+    <string name="quick_photos">الصور</string>
+    <string name="quick_videos">الفيديو</string>
+    <string name="quick_apps">التطبيقات (APK)</string>
+    <string name="quick_files">الملفات والمجلدات</string>
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_history">السجل</string>
+    <string name="tab_files">الملفات</string>
+    <string name="tab_profile">حسابي</string>
+    <string name="nearby_title">الأجهزة القريبة</string>
+    <string name="nearby_refresh">تحديث</string>
+    <string name="nearby_looking">جارٍ البحث عن أجهزة…</string>
+    <string name="nearby_available">الأجهزة المتاحة (%1$d)</string>
+    <string name="nearby_device_available">متاح</string>
+    <string name="nearby_connect">اتصال</string>
+    <string name="receive_visible_as">جهازك ظاهر للأجهزة القريبة بهذا الاسم</string>
+    <string name="history_clear">مسح</string>
+    <string name="history_empty">لا توجد عمليات نقل بعد. ستظهر هنا الملفات التي ترسلها أو تستقبلها.</string>
+    <string name="history_sent_to">أُرسلت إلى %1$s</string>
+    <string name="history_received_from">استُلمت من %1$s</string>
+    <string name="history_files_count">ملفات: %1$d</string>
+    <string name="files_empty">لم تستقبل أي ملفات بعد.</string>
+    <string name="profile_name_hint">يمكنك تغيير اسم جهازك من إعدادات الهاتف</string>
+    <string name="update_checking">جارٍ البحث عن تحديث…</string>
+    <string name="update_up_to_date">أنت تستخدم أحدث نسخة</string>
+    <string name="update_auto_hint">يبحث التطبيق عن التحديثات تلقائياً عند فتحه</string>
+    <string name="update_check">البحث عن تحديث</string>
+    <string name="apps_add">إضافة (%1$d)</string>
 </resources>

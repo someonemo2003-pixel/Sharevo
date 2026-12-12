@@ -16,6 +16,8 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.sharevo.app.MainActivity
 import com.sharevo.app.R
+import com.sharevo.app.data.HistoryEntry
+import com.sharevo.app.data.HistoryStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,12 +73,18 @@ class ReceiveService : Service() {
                 client.use {
                     try {
                         var peer = ""
+                        var bytes = 0L
                         val names = receiver.receive(it) { p ->
                             peer = p.peerName
+                            bytes = p.bytesDone
                             _status.value = TransferStatus.Running(p)
                             notifyProgress(p)
                         }
                         _status.value = TransferStatus.Completed(peer, names)
+                        HistoryStore.add(
+                            this@ReceiveService,
+                            HistoryEntry(false, peer, names, bytes, System.currentTimeMillis()),
+                        )
                         notify(buildNotification(getString(R.string.receive_done_count, names.size), null))
                     } catch (e: Exception) {
                         _status.value = TransferStatus.Failed(e.message ?: e.javaClass.simpleName)
