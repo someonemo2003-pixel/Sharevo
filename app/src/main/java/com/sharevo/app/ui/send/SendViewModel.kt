@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,12 +69,37 @@ class SendViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addPicked(picked: List<PickedFile>) {
-        picked.filter { p -> files.none { it.uri == p.uri } }.forEach { files += it }
+        val keys = selectedKeys
+        files.addAll(picked.filter { it.uri.toString() !in keys }.distinctBy { it.uri.toString() })
     }
 
     fun removeFile(file: PickedFile) {
         files.remove(file)
     }
+
+    /** Uris of the chosen files, for quick "is it selected?" checks in the picker. */
+    val selectedKeys: Set<String> by derivedStateOf { files.mapTo(HashSet()) { it.uri.toString() } }
+
+    val selectedBytes: Long by derivedStateOf { files.sumOf { maxOf(it.size, 0L) } }
+
+    fun isSelected(file: PickedFile) = file.uri.toString() in selectedKeys
+
+    fun toggle(file: PickedFile) {
+        val key = file.uri.toString()
+        if (key in selectedKeys) files.removeAll { it.uri.toString() == key } else files += file
+    }
+
+    /** Selects all of [group], or clears it if it is already fully selected. */
+    fun toggleAll(group: List<PickedFile>) {
+        if (group.isNotEmpty() && group.all { isSelected(it) }) {
+            val keys = group.mapTo(HashSet()) { it.uri.toString() }
+            files.removeAll { it.uri.toString() in keys }
+        } else {
+            addPicked(group)
+        }
+    }
+
+    fun clearSelection() = files.clear()
 
     fun findReceivers() {
         stage = SendStage.ChooseDevice

@@ -7,6 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.IntentCompat
+import coil3.ImageLoader
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.video.VideoFrameDecoder
 import com.sharevo.app.ui.SharevoApp
 import com.sharevo.app.ui.theme.SharevoTheme
 
@@ -16,6 +19,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val sharedUris = extractSharedUris(intent)
         setContent {
+            // Coil: also decode video frames for video thumbnails in the send picker.
+            setSingletonImageLoaderFactory { context ->
+                ImageLoader.Builder(context)
+                    .components { add(VideoFrameDecoder.Factory()) }
+                    .build()
+            }
             SharevoTheme {
                 SharevoApp(initialFiles = sharedUris)
             }

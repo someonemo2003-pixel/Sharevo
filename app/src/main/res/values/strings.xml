@@ -84,4 +84,25 @@
     <string name="receive_direct_starting">جارٍ تشغيل الاتصال المباشر…</string>
     <string name="receive_direct_ready">الاتصال المباشر يعمل: يمكن الإرسال إليك بدون راوتر</string>
     <string name="receive_direct_unavailable">الاتصال المباشر غير متاح. تأكد أن الواي فاي مفعّل واسمح بإذن الأجهزة القريبة.</string>
+
+    <string name="picker_apps">التطبيقات</string>
+    <string name="picker_music">الموسيقى</string>
+    <string name="picker_installed">المثبتة</string>
+    <string name="picker_apk_files">ملفات APK</string>
+    <string name="picker_all">الكل</string>
+    <string name="picker_albums">الألبومات</string>
+    <string name="picker_folders">المجلدات</string>
+    <string name="picker_items_count">%1$d عنصر</string>
+    <string name="picker_select_all">تحديد الكل</string>
+    <string name="picker_unselect_all">إلغاء التحديد</string>
+    <string name="picker_clear">مسح التحديد</string>
+    <string name="picker_nothing">لا يوجد شيء هنا</string>
+    <string name="picker_no_apk">لم يتم العثور على ملفات APK في الهاتف</string>
+    <string name="picker_media_needed">اسمح لـ Sharevo بالوصول إلى الصور والفيديو والموسيقى من إعدادات التطبيق لعرضها هنا.</string>
+    <string name="picker_all_files_needed">لعرض كل ملفات الهاتف، اسمح لـ Sharevo بالوصول إلى جميع الملفات.</string>
+    <string name="picker_allow">السماح</string>
+    <string name="picker_internal_storage">الذاكرة الداخلية</string>
+    <string name="picker_empty_folder">المجلد فارغ</string>
+    <string name="picker_selecting">جارٍ تحديد ملفات المجلد…</string>
+    <string name="picker_other_apps">اختيار من تطبيق آخر…</string>
 </resources>

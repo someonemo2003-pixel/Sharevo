@@ -1,0 +1,205 @@
+package com.sharevo.app.ui.send.picker
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.text.format.Formatter
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.sharevo.app.R
+import com.sharevo.app.data.InstalledApp
+import com.sharevo.app.data.StorageAccess
+import com.sharevo.app.transfer.PickedFile
+import com.sharevo.app.ui.components.IconBubble
+import com.sharevo.app.ui.send.SendViewModel
+import com.sharevo.app.ui.theme.SharevoColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+private val listPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+
+@Composable
+fun InstalledAppsList(apps: List<InstalledApp>, vm: SendViewModel) {
+    val context = LocalContext.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
+        items(apps, key = { it.packageName }) { app ->
+            val picked = remember(app.packageName) { app.toPickedFile() }
+            val icon by produceState<ImageBitmap?>(null, app.packageName) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching { app.icon?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull()
+                }
+            }
+            PickerRow(
+                selected = vm.isSelected(picked),
+                onClick = { vm.toggle(picked) },
+                leading = {
+                    val bmp = icon
+                    if (bmp != null) Image(bmp, null, Modifier.size(44.dp))
+                    else IconBubble(Icons.Rounded.Android, 44.dp, tint = Color(0xFF3DBE55))
+                },
+                title = app.label,
+                subtitle = Formatter.formatShortFileSize(context, app.apk.length()),
+            )
+        }
+    }
+}
+
+@Composable
+fun PlainFileList(files: List<PickedFile>, vm: SendViewModel, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    val context = LocalContext.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
+        items(files, key = { it.uri.toString() }) { file ->
+            PickerRow(
+                selected = vm.isSelected(file),
+                onClick = { vm.toggle(file) },
+                leading = { IconBubble(icon, 44.dp, shape = RoundedCornerShape(12.dp), tint = Color(0xFF3DBE55)) },
+                title = file.name,
+                subtitle = Formatter.formatShortFileSize(context, maxOf(file.size, 0L)),
+            )
+        }
+    }
+}
+
+/** Card asking for "All files access", needed to browse storage and find APK files on Android 11+. */
+@Composable
+fun AllFilesAccessGate(onGranted: () -> Unit = {}, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(StorageAccess.hasAllFiles(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val now = StorageAccess.hasAllFiles(context)
+        if (now && !granted) onGranted()
+        granted = now
+    }
+    if (granted) {
+        content()
+    } else {
+        CenteredMessage(
+            text = stringResource(R.string.picker_all_files_needed),
+            action = stringResource(R.string.picker_allow),
+        ) {
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            }
+            runCatching { context.startActivity(intent) }
+        }
+    }
+}
+
+/** Internal-storage browser: open folders, pick files, or select a whole folder. */
+@Composable
+fun StorageBrowser(vm: SendViewModel) {
+    val context = LocalContext.current
+    val root = remember { StorageAccess.root }
+    var dir by remember { mutableStateOf(root) }
+    var entries by remember { mutableStateOf<List<File>?>(null) }
+    var busyFolder by remember { mutableStateOf<String?>(null) }
+    var folderToSelect by remember { mutableStateOf<File?>(null) }
+
+    LaunchedEffect(dir) {
+        entries = null
+        entries = withContext(Dispatchers.IO) { StorageAccess.list(dir) }
+    }
+    // Selecting a whole folder walks it on a background thread.
+    LaunchedEffect(folderToSelect) {
+        val folder = folderToSelect ?: return@LaunchedEffect
+        busyFolder = folder.path
+        val files = withContext(Dispatchers.IO) { StorageAccess.allFilesIn(folder).map(StorageAccess::toPickedFile) }
+        vm.toggleAll(files)
+        busyFolder = null
+        folderToSelect = null
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (dir != root) {
+                IconButton(onClick = { dir.parentFile?.let { dir = it } }) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back), tint = SharevoColors.Navy)
+                }
+            }
+            Text(
+                if (dir == root) stringResource(R.string.picker_internal_storage)
+                else dir.path.removePrefix(root.path).trimStart('/'),
+                style = MaterialTheme.typography.titleSmall,
+                color = SharevoColors.Navy,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+        val list = entries
+        when {
+            list == null -> CenteredLoading()
+            list.isEmpty() -> CenteredMessage(stringResource(R.string.picker_empty_folder))
+            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
+                items(list, key = { it.path }) { file ->
+                    if (file.isDirectory) {
+                        PickerRow(
+                            selected = false,
+                            onClick = { dir = file },
+                            onSelect = { folderToSelect = file },
+                            leading = {
+                                Box {
+                                    IconBubble(Icons.Rounded.Folder, 44.dp, shape = RoundedCornerShape(12.dp), tint = Color(0xFFF5B324))
+                                }
+                            },
+                            title = file.name,
+                            subtitle = if (busyFolder == file.path) stringResource(R.string.picker_selecting) else "",
+                        )
+                    } else {
+                        val picked = remember(file.path) { StorageAccess.toPickedFile(file) }
+                        PickerRow(
+                            selected = vm.isSelected(picked),
+                            onClick = { vm.toggle(picked) },
+                            leading = { IconBubble(Icons.Rounded.Description, 44.dp, shape = RoundedCornerShape(12.dp)) },
+                            title = file.name,
+                            subtitle = Formatter.formatShortFileSize(context, file.length()),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

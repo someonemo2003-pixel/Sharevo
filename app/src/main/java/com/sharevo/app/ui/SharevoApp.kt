@@ -1,9 +1,6 @@
 package com.sharevo.app.ui
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,16 +26,17 @@ import com.sharevo.app.ui.components.GlassBottomBar
 import com.sharevo.app.ui.home.HomeScreen
 import com.sharevo.app.ui.home.QuickAction
 import com.sharevo.app.ui.screens.ReceiveScreen
-import com.sharevo.app.ui.send.AppsPickerScreen
 import com.sharevo.app.ui.send.SendScreen
 import com.sharevo.app.ui.send.SendViewModel
+import com.sharevo.app.ui.send.picker.PickerTab
+import com.sharevo.app.ui.send.picker.PickerViewModel
 import com.sharevo.app.ui.tabs.FilesTab
 import com.sharevo.app.ui.tabs.HistoryTab
 import com.sharevo.app.ui.tabs.ProfileTab
 import com.sharevo.app.update.UpdateViewModel
 
 /** Full-screen flows shown on top of the tabs. */
-enum class Overlay { None, Send, Receive, Apps }
+enum class Overlay { None, Send, Receive }
 
 private const val TAB_HOME = 0
 private const val TAB_HISTORY = 1
@@ -49,6 +47,7 @@ private const val TAB_PROFILE = 3
 fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
     val sendVm: SendViewModel = viewModel()
     val updates: UpdateViewModel = viewModel()
+    val picker: PickerViewModel = viewModel()
 
     var tab by rememberSaveable { mutableIntStateOf(TAB_HOME) }
     var overlay by rememberSaveable {
@@ -60,26 +59,9 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
         updates.checkOnce()
     }
 
-    // Quick-action pickers: whatever the user picks goes straight into the send list.
-    val openSend: (List<Uri>) -> Unit = { uris ->
-        if (uris.isNotEmpty()) {
-            sendVm.addFiles(uris)
-            overlay = Overlay.Send
-        }
-    }
-    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(), openSend)
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), openSend)
-
     when (overlay) {
-        Overlay.Send -> SendScreen(sendVm, onExit = { overlay = Overlay.None })
+        Overlay.Send -> SendScreen(sendVm, picker, onExit = { overlay = Overlay.None })
         Overlay.Receive -> ReceiveScreen(onExit = { overlay = Overlay.None })
-        Overlay.Apps -> AppsPickerScreen(
-            onBack = { overlay = Overlay.None },
-            onPicked = { apps ->
-                sendVm.addPicked(apps.map { it.toPickedFile() })
-                overlay = Overlay.Send
-            },
-        )
         Overlay.None -> AppBackground {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {
@@ -92,16 +74,14 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
                             onSend = { overlay = Overlay.Send },
                             onReceive = { overlay = Overlay.Receive },
                             onQuickAction = { action ->
-                                when (action) {
-                                    QuickAction.Photos -> mediaPicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                    )
-                                    QuickAction.Videos -> mediaPicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                                    )
-                                    QuickAction.Apps -> overlay = Overlay.Apps
-                                    QuickAction.Files -> filePicker.launch(arrayOf("*/*"))
+                                // Quick actions open the send picker on the matching category.
+                                picker.tab = when (action) {
+                                    QuickAction.Photos -> PickerTab.Photos
+                                    QuickAction.Videos -> PickerTab.Videos
+                                    QuickAction.Apps -> PickerTab.Apps
+                                    QuickAction.Files -> PickerTab.Files
                                 }
+                                overlay = Overlay.Send
                             },
                             onOpenFiles = { tab = TAB_FILES },
                             onSettings = { tab = TAB_PROFILE },

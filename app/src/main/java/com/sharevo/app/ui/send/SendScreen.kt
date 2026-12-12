@@ -46,20 +46,20 @@ import com.sharevo.app.ui.components.GlassCard
 import com.sharevo.app.ui.components.GlassScreen
 import com.sharevo.app.ui.components.IconBubble
 import com.sharevo.app.ui.components.TransferStatusView
+import com.sharevo.app.ui.send.picker.PickerViewModel
+import com.sharevo.app.ui.send.picker.SendPickerScreen
 import com.sharevo.app.ui.theme.SharevoColors
 
-/** The whole send flow: chosen files -> nearby devices -> transfer. */
+/** The whole send flow: pick files -> nearby devices -> transfer. */
 @Composable
-fun SendScreen(vm: SendViewModel, onExit: () -> Unit) {
+fun SendScreen(vm: SendViewModel, picker: PickerViewModel, onExit: () -> Unit) {
     val leave = {
         if (vm.stage == SendStage.PickFiles) onExit() else vm.back()
     }
     BackHandler(onBack = leave)
 
     when (vm.stage) {
-        SendStage.PickFiles -> GlassScreen(stringResource(R.string.send_title), onBack = leave) {
-            PickFilesStage(vm)
-        }
+        SendStage.PickFiles -> SendPickerScreen(vm, picker, onBack = leave, onSend = vm::findReceivers)
         SendStage.ChooseDevice -> {
             // Wi-Fi Direct search needs a runtime permission; ask once, then (re)start the search.
             val permissionLauncher = rememberLauncherForActivityResult(
@@ -82,81 +82,6 @@ fun SendScreen(vm: SendViewModel, onExit: () -> Unit) {
         SendStage.Transfer -> GlassScreen(stringResource(R.string.send_title), onBack = leave) {
             TransferStage(vm)
         }
-    }
-}
-
-@Composable
-private fun ColumnScope.PickFilesStage(vm: SendViewModel) {
-    val context = LocalContext.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        vm.addFiles(uris)
-    }
-
-    Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
-        Text(
-            if (vm.files.isEmpty()) stringResource(R.string.send_no_files)
-            else stringResource(R.string.send_selected_count, vm.files.size),
-            style = MaterialTheme.typography.titleMedium,
-            color = SharevoColors.Navy,
-        )
-        Spacer(Modifier.height(12.dp))
-        GlassCard(Modifier.fillMaxWidth().weight(1f), contentPadding = 8.dp) {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(vm.files, key = { it.uri.toString() }) { file ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconBubble(
-                            Icons.Rounded.Description,
-                            size = 44.dp,
-                            shape = RoundedCornerShape(12.dp),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                file.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = SharevoColors.Navy,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (file.size >= 0) {
-                                Text(
-                                    Formatter.formatShortFileSize(context, file.size),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = SharevoColors.Muted,
-                                )
-                            }
-                        }
-                        IconButton(onClick = { vm.removeFile(file) }) {
-                            Icon(Icons.Rounded.Close, stringResource(R.string.action_remove), tint = SharevoColors.Muted)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Column(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        OutlinedButton(
-            onClick = { picker.launch(arrayOf("*/*")) },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = CircleShape,
-        ) {
-            Icon(Icons.Rounded.Add, null)
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.send_pick_files))
-        }
-        Button(
-            onClick = vm::findReceivers,
-            enabled = vm.files.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = CircleShape,
-        ) { Text(stringResource(R.string.send_next), style = MaterialTheme.typography.titleMedium) }
     }
 }
 

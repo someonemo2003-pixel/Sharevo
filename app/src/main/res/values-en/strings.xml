@@ -83,4 +83,25 @@
     <string name="receive_direct_starting">Starting direct connection…</string>
     <string name="receive_direct_ready">Direct connection on: devices can send to you without a router</string>
     <string name="receive_direct_unavailable">Direct connection unavailable. Make sure Wi‑Fi is on and allow nearby devices.</string>
+
+    <string name="picker_apps">Apps</string>
+    <string name="picker_music">Music</string>
+    <string name="picker_installed">Installed</string>
+    <string name="picker_apk_files">APK files</string>
+    <string name="picker_all">All</string>
+    <string name="picker_albums">Albums</string>
+    <string name="picker_folders">Folders</string>
+    <string name="picker_items_count">%1$d items</string>
+    <string name="picker_select_all">Select all</string>
+    <string name="picker_unselect_all">Unselect all</string>
+    <string name="picker_clear">Clear selection</string>
+    <string name="picker_nothing">Nothing here</string>
+    <string name="picker_no_apk">No APK files found on this phone</string>
+    <string name="picker_media_needed">Allow Sharevo to access photos, videos and music in the app settings to see them here.</string>
+    <string name="picker_all_files_needed">To browse all files on the phone, allow Sharevo to access all files.</string>
+    <string name="picker_allow">Allow</string>
+    <string name="picker_internal_storage">Internal storage</string>
+    <string name="picker_empty_folder">This folder is empty</string>
+    <string name="picker_selecting">Selecting the folder\'s files…</string>
+    <string name="picker_other_apps">Choose from another app…</string>
 </resources>
