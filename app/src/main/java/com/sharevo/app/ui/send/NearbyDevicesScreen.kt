@@ -252,7 +252,7 @@ private fun DeviceRow(peer: PeerDevice, onConnect: (PeerDevice) -> Unit) {
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = SharevoColors.Primary.copy(alpha = 0.18f),
-                contentColor = SharevoColors.Primary,
+                contentColor = Color.White,
             ),
         ) { Text(stringResource(R.string.nearby_connect)) }
     }

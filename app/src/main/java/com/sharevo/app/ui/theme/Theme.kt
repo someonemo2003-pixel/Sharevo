@@ -1,9 +1,11 @@
 package com.sharevo.app.ui.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -13,9 +15,10 @@ object SharevoColors {
     val Primary = Color(0xFF4F86FF)
     val PrimaryDeep = Color(0xFF2448D8)
     val Violet = Color(0xFF9B7BFF)
-    /** Main text colour (light, on the dark background). */
-    val Navy = Color(0xFFF2F5FF)
-    val Muted = Color(0xFF9AA6C8)
+    /** Main text colour: white, on the dark background. */
+    val Navy = Color.White
+    /** Secondary text: still white, slightly softer so hierarchy stays readable. */
+    val Muted = Color.White.copy(alpha = 0.72f)
     val Online = Color(0xFF2ECC71)
     val SkyTop = Color(0xFF0B1022)
     val SkyMid = Color(0xFF0A0F1E)
@@ -37,9 +40,17 @@ private val ColorScheme = darkColorScheme(
     background = SharevoColors.SkyMid,
     surface = Color(0xFF151B2E),
     surfaceContainer = Color(0xFF1A2136),
-    onBackground = SharevoColors.Navy,
-    onSurface = SharevoColors.Navy,
+    onSecondary = Color.White,
+    onTertiary = Color.White,
+    onBackground = Color.White,
+    onSurface = Color.White,
     onSurfaceVariant = SharevoColors.Muted,
+    onPrimaryContainer = Color.White,
+    onSecondaryContainer = Color.White,
+    onTertiaryContainer = Color.White,
+    onError = Color.White,
+    inverseSurface = Color(0xFF2A3350),
+    inverseOnSurface = Color.White,
     outline = Color(0xFF3A4566),
 )
 
@@ -53,5 +64,9 @@ private val AppTypography = Base.copy(
 
 @Composable
 fun SharevoTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = ColorScheme, typography = AppTypography, content = content)
+    MaterialTheme(colorScheme = ColorScheme, typography = AppTypography) {
+        // Our screens draw their own background instead of using a Surface, so without this any
+        // text or icon with no explicit colour would fall back to black (invisible on dark).
+        CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
+    }
 }
