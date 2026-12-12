@@ -10,6 +10,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +24,7 @@ import com.sharevo.app.transfer.TransferStatus
 @Composable
 fun TransferStatusView(status: TransferStatus, sending: Boolean) {
     val context = LocalContext.current
+    val speed = remember { SpeedTracker() }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         when (status) {
             TransferStatus.Idle, TransferStatus.Waiting -> {
@@ -36,6 +38,7 @@ fun TransferStatusView(status: TransferStatus, sending: Boolean) {
 
             is TransferStatus.Running -> {
                 val p = status.progress
+                speed.update(p.peerName + p.fileCount + p.totalBytes, p.bytesDone)
                 Text(
                     stringResource(if (sending) R.string.send_sending_to else R.string.receive_receiving_from, p.peerName),
                     style = MaterialTheme.typography.titleLarge,
@@ -59,6 +62,19 @@ fun TransferStatusView(status: TransferStatus, sending: Boolean) {
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (speed.bytesPerSecond > 0) {
+                    Spacer(Modifier.height(4.dp))
+                    val left = speed.secondsLeft(p.bytesDone, p.totalBytes)
+                    Text(
+                        if (left != null) {
+                            stringResource(R.string.progress_speed_eta, SpeedTracker.formatSpeed(speed.bytesPerSecond), SpeedTracker.formatDuration(left))
+                        } else {
+                            SpeedTracker.formatSpeed(speed.bytesPerSecond)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
 
             is TransferStatus.Completed -> {
@@ -72,6 +88,18 @@ fun TransferStatusView(status: TransferStatus, sending: Boolean) {
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
                 )
+                val avg = remember(status) { speed.average() }
+                if (avg > 0 && speed.doneBytes > 0) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(
+                            R.string.progress_avg_speed,
+                            Formatter.formatShortFileSize(context, speed.doneBytes),
+                            SpeedTracker.formatSpeed(avg),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 if (!sending) {
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.receive_saved_in), style = MaterialTheme.typography.bodyMedium)

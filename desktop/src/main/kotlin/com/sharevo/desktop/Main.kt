@@ -286,17 +286,29 @@ private fun ReceivePanel(receiver: Receiver, modifier: Modifier) {
 
 @Composable
 private fun StatusView(status: Status, sentence: (Progress) -> String, doneSentence: (String) -> String) {
+    val speed = remember { SpeedTracker() }
     when (status) {
         Status.Idle -> Unit
         is Status.Running -> {
             val p = status.progress
+            speed.update(p.peerName + p.fileCount + p.totalBytes, p.bytesDone)
             Text("${sentence(p)} · ${p.fileName} (${p.fileIndex + 1}/${p.fileCount})", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
             val f = p.fraction
             if (f != null) LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(4.dp))
+            val sizes = if (p.totalBytes > 0) "${formatSize(p.bytesDone)} / ${formatSize(p.totalBytes)}" else formatSize(p.bytesDone)
+            val left = speed.secondsLeft(p.bytesDone, p.totalBytes)
+            val rate = if (speed.bytesPerSecond > 0) " · ${SpeedTracker.formatSpeed(speed.bytesPerSecond)}" else ""
+            val eta = if (left != null) " · الوقت المتبقي ${SpeedTracker.formatDuration(left)}" else ""
+            Text(sizes + rate + eta, fontSize = 13.sp, color = C.Primary)
         }
-        is Status.Completed -> Text("✓ ${doneSentence(status.peerName)}: ${status.fileNames.size} ملف", color = C.Online)
+        is Status.Completed -> {
+            val avg = remember(status) { speed.average() }
+            val extra = if (avg > 0 && speed.doneBytes > 0) " · ${formatSize(speed.doneBytes)} بمتوسط ${SpeedTracker.formatSpeed(avg)}" else ""
+            Text("✓ ${doneSentence(status.peerName)}: ${status.fileNames.size} ملف$extra", color = C.Online)
+        }
         is Status.Failed -> Text("حصلت مشكلة: ${status.reason}", color = Color(0xFFFF6B6B), fontSize = 13.sp)
     }
 }

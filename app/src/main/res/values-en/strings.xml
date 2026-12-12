@@ -151,4 +151,6 @@
     <string name="settings_receive_folder_reset">Back to default</string>
     <string name="peer_update_title">Newer Sharevo available</string>
     <string name="peer_update_text">A newer version (%2$s) arrived from %1$s during the transfer. Update now?</string>
+    <string name="progress_speed_eta">%1$s · %2$s left</string>
+    <string name="progress_avg_speed">%1$s at %2$s average</string>
 </resources>
