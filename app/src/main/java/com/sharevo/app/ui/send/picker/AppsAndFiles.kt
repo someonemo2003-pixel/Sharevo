@@ -5,7 +5,23 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.format.Formatter
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
+import com.sharevo.app.data.ApkFile
+import com.sharevo.app.data.ApkIcon
+import com.sharevo.app.data.AppIcon
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,19 +47,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sharevo.app.R
@@ -59,27 +71,72 @@ import java.io.File
 
 private val listPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
 
+/** Installed apps, five per row: icon with a small name under it. */
 @Composable
-fun InstalledAppsList(apps: List<InstalledApp>, vm: SendViewModel) {
-    val context = LocalContext.current
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
+fun InstalledAppsGrid(apps: List<InstalledApp>, vm: SendViewModel) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(5),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         items(apps, key = { it.packageName }) { app ->
             val picked = remember(app.packageName) { app.toPickedFile() }
-            val icon by produceState<ImageBitmap?>(null, app.packageName) {
-                value = withContext(Dispatchers.IO) {
-                    runCatching { app.icon?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull()
+            val selected = vm.isSelected(picked)
+            Column(
+                Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (selected) SharevoColors.Primary.copy(alpha = 0.18f) else Color.Transparent)
+                    .clickable { vm.toggle(picked) }
+                    .padding(vertical = 8.dp, horizontal = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box {
+                    AsyncImage(
+                        model = AppIcon(app.packageName),
+                        contentDescription = app.label,
+                        modifier = Modifier.size(44.dp),
+                    )
+                    if (selected) SelectMark(true, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp), size = 18.dp)
                 }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    app.label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
+                    color = SharevoColors.Navy,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
             }
+        }
+    }
+}
+
+/** APK files found on storage, with the icon of the app inside each. */
+@Composable
+fun ApkFileList(files: List<ApkFile>, vm: SendViewModel) {
+    val context = LocalContext.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
+        items(files, key = { it.picked.uri.toString() }) { apk ->
+            val file = apk.picked
             PickerRow(
-                selected = vm.isSelected(picked),
-                onClick = { vm.toggle(picked) },
+                selected = vm.isSelected(file),
+                onClick = { vm.toggle(file) },
                 leading = {
-                    val bmp = icon
-                    if (bmp != null) Image(bmp, null, Modifier.size(44.dp))
-                    else IconBubble(Icons.Rounded.Android, 44.dp, tint = Color(0xFF3DBE55))
+                    if (apk.path != null) {
+                        SubcomposeAsyncImage(
+                            model = ApkIcon(apk.path),
+                            contentDescription = null,
+                            modifier = Modifier.size(44.dp),
+                            error = { IconBubble(Icons.Rounded.Android, 44.dp, tint = Color(0xFF3DBE55)) },
+                        )
+                    } else {
+                        IconBubble(Icons.Rounded.Android, 44.dp, tint = Color(0xFF3DBE55))
+                    }
                 },
-                title = app.label,
-                subtitle = Formatter.formatShortFileSize(context, app.apk.length()),
+                title = file.name,
+                subtitle = Formatter.formatShortFileSize(context, maxOf(file.size, 0L)),
             )
         }
     }
@@ -130,7 +187,7 @@ fun AllFilesAccessGate(onGranted: () -> Unit = {}, content: @Composable () -> Un
 
 /** Internal-storage browser: open folders, pick files, or select a whole folder. */
 @Composable
-fun StorageBrowser(vm: SendViewModel) {
+fun StorageBrowser(vm: SendViewModel, matches: (String) -> Boolean = { true }) {
     val context = LocalContext.current
     val root = remember { StorageAccess.root }
     var dir by remember { mutableStateOf(root) }
@@ -169,7 +226,7 @@ fun StorageBrowser(vm: SendViewModel) {
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
-        val list = entries
+        val list = entries?.filter { matches(it.name) }
         when {
             list == null -> CenteredLoading()
             list.isEmpty() -> CenteredMessage(stringResource(R.string.picker_empty_folder))

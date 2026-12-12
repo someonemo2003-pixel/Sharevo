@@ -27,6 +27,9 @@ data class MediaItem(
     fun toPickedFile() = PickedFile(uri, name, size)
 }
 
+/** An APK file on storage; [path] lets us read its icon. */
+data class ApkFile(val picked: PickedFile, val path: String?)
+
 /** A folder (album) of media items. */
 data class MediaFolder(val id: String, val name: String, val items: List<MediaItem>) {
     val cover: MediaItem? get() = items.firstOrNull()
@@ -133,23 +136,27 @@ object MediaRepository {
     }
 
     /** APK files stored on the phone (needs "All files access" on Android 11+). */
-    fun loadApkFiles(context: Context): List<PickedFile> {
+    fun loadApkFiles(context: Context): List<ApkFile> {
         val collection = MediaStore.Files.getContentUri("external")
         val projection = arrayOf(
             MediaStore.Files.FileColumns._ID,
             MediaStore.Files.FileColumns.DISPLAY_NAME,
             MediaStore.Files.FileColumns.SIZE,
+            @Suppress("DEPRECATION") MediaStore.Files.FileColumns.DATA,
         )
         val selection = "${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?"
-        val result = mutableListOf<PickedFile>()
+        val result = mutableListOf<ApkFile>()
         context.contentResolver.query(
             collection, projection, selection, arrayOf("%.apk"), "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC",
         )?.use { c ->
             while (c.moveToNext()) {
-                result += PickedFile(
-                    ContentUris.withAppendedId(collection, c.getLong(0)),
-                    c.getString(1) ?: "app.apk",
-                    c.getLong(2),
+                result += ApkFile(
+                    PickedFile(
+                        ContentUris.withAppendedId(collection, c.getLong(0)),
+                        c.getString(1) ?: "app.apk",
+                        c.getLong(2),
+                    ),
+                    path = c.getString(3),
                 )
             }
         }

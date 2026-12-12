@@ -2,6 +2,7 @@ package com.sharevo.app.transfer
 
 import android.content.Context
 import com.sharevo.app.transfer.Protocol.CHUNK_SIZE
+import com.sharevo.app.update.PeerUpdate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -20,11 +21,27 @@ class FileSender(private val context: Context) {
     @Volatile
     private var socket: Socket? = null
 
+    /** The receiver closed the connection before accepting: probably an older app that only knows v1. */
+    private class HandshakeRejected : IOException("Receiver refused the transfer")
+
     /** Sends [files] to [peer]. Throws on failure; cancel the coroutine (or call [abort]) to stop. */
     suspend fun send(
         peer: PeerDevice,
         files: List<PickedFile>,
         onProgress: (TransferProgress) -> Unit,
+    ) {
+        try {
+            sendSession(peer, files, onProgress, Protocol.VERSION)
+        } catch (e: HandshakeRejected) {
+            sendSession(peer, files, onProgress, Protocol.VERSION_LEGACY)
+        }
+    }
+
+    private suspend fun sendSession(
+        peer: PeerDevice,
+        files: List<PickedFile>,
+        onProgress: (TransferProgress) -> Unit,
+        version: Int,
     ) = withContext(Dispatchers.IO) {
         val host = requireNotNull(peer.host) { "Receiver address unknown" }
         connectWithRetry(host, peer.port).also { socket = it }.use { s ->
@@ -34,12 +51,22 @@ class FileSender(private val context: Context) {
 
             val total = if (files.any { it.size < 0 }) -1L else files.sumOf { it.size }
             out.writeInt(Protocol.MAGIC)
-            out.writeInt(Protocol.VERSION)
+            out.writeInt(version)
+            if (version >= 2) out.writeInt(PeerUpdate.ownVersion)
             out.writeUTF(DeviceName.get(context))
             out.writeInt(files.size)
             out.writeLong(total)
             out.flush()
-            if (input.readByte() != Protocol.ACCEPT) throw IOException("Receiver refused the transfer")
+            val accepted = try {
+                input.readByte() == Protocol.ACCEPT
+            } catch (e: IOException) {
+                false
+            }
+            if (!accepted) {
+                if (version >= 2) throw HandshakeRejected()
+                throw IOException("Receiver refused the transfer")
+            }
+            val peerApp = if (version >= 2) input.readInt() else 0
 
             val buffer = ByteArray(CHUNK_SIZE)
             var done = 0L
@@ -73,6 +100,14 @@ class FileSender(private val context: Context) {
             }
             out.flush()
             if (input.readByte() != Protocol.DONE) throw IOException("Receiver did not confirm")
+
+            // Files are delivered; a failed update exchange must not fail the transfer.
+            if (version >= 2) runCatching {
+                when (PeerUpdate.direction(peerApp)) {
+                    1 -> PeerUpdate.send(context, s.getOutputStream())
+                    -1 -> PeerUpdate.receive(context, input, peer.name)
+                }
+            }
         }
         socket = null
     }

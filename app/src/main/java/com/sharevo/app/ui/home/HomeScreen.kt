@@ -27,7 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Menu
@@ -75,7 +75,7 @@ fun HomeScreen(
     onInvite: () -> Unit,
     onWebShare: () -> Unit,
     onHistory: () -> Unit,
-    onReceivedFiles: () -> Unit,
+    onAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -86,7 +86,7 @@ fun HomeScreen(
             .padding(horizontal = 20.dp),
     ) {
         Spacer(Modifier.height(24.dp))
-        Header(onInvite, onWebShare, onHistory, onReceivedFiles)
+        Header(onInvite, onWebShare, onHistory, onAbout)
         Spacer(Modifier.height(36.dp))
 
         UpdateBanner(updateState, onUpdate, onInstallUpdate, onDismissUpdate)
@@ -121,7 +121,7 @@ private fun Header(
     onInvite: () -> Unit,
     onWebShare: () -> Unit,
     onHistory: () -> Unit,
-    onReceivedFiles: () -> Unit,
+    onAbout: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -161,7 +161,7 @@ private fun Header(
                 MenuItem(Icons.Rounded.PersonAdd, stringResource(R.string.invite_title)) { menuOpen = false; onInvite() }
                 MenuItem(Icons.Rounded.Language, stringResource(R.string.webshare_title)) { menuOpen = false; onWebShare() }
                 MenuItem(Icons.Rounded.History, stringResource(R.string.tab_history)) { menuOpen = false; onHistory() }
-                MenuItem(Icons.Rounded.FolderOpen, stringResource(R.string.received_files)) { menuOpen = false; onReceivedFiles() }
+                MenuItem(Icons.Rounded.Info, stringResource(R.string.about_title)) { menuOpen = false; onAbout() }
             }
         }
     }

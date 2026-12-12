@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.sharevo.app.data.Thumbnails
 import com.sharevo.app.R
 import com.sharevo.app.data.MediaFolder
 import com.sharevo.app.data.MediaItem
@@ -72,7 +73,7 @@ fun MediaGrid(items: List<MediaItem>, vm: SendViewModel, modifier: Modifier = Mo
                     .clickable { vm.toggle(picked) }
             ) {
                 AsyncImage(
-                    model = item.uri,
+                    model = Thumbnails.model(item.uri),
                     contentDescription = item.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -121,7 +122,7 @@ fun FolderGrid(
             ) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1.2f)) {
                     AsyncImage(
-                        model = folder.cover?.uri,
+                        model = folder.cover?.uri?.let(Thumbnails::model),
                         contentDescription = folder.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),

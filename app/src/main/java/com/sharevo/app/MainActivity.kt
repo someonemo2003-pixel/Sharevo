@@ -10,6 +10,7 @@ import androidx.core.content.IntentCompat
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.video.VideoFrameDecoder
+import com.sharevo.app.data.Thumbnails
 import com.sharevo.app.ui.SharevoApp
 import com.sharevo.app.ui.theme.SharevoTheme
 
@@ -22,7 +23,10 @@ class MainActivity : ComponentActivity() {
             // Coil: also decode video frames for video thumbnails in the send picker.
             setSingletonImageLoaderFactory { context ->
                 ImageLoader.Builder(context)
-                    .components { add(VideoFrameDecoder.Factory()) }
+                    .components {
+                        add(VideoFrameDecoder.Factory())
+                        Thumbnails.register(this)
+                    }
                     .build()
             }
             SharevoTheme {

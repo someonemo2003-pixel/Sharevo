@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sharevo.app.R
+import com.sharevo.app.ui.components.AboutDialog
 import com.sharevo.app.ui.components.AppBackground
 import com.sharevo.app.ui.components.BottomItem
 import com.sharevo.app.ui.components.GlassBottomBar
@@ -32,6 +35,8 @@ import com.sharevo.app.ui.webshare.WebShareScreen
 import com.sharevo.app.ui.tabs.FilesTab
 import com.sharevo.app.ui.tabs.HistoryTab
 import com.sharevo.app.ui.tabs.ProfileTab
+import com.sharevo.app.update.PeerUpdate
+import com.sharevo.app.update.PeerUpdateDialog
 import com.sharevo.app.update.UpdateViewModel
 
 /** Full-screen flows shown on top of the tabs. */
@@ -51,10 +56,17 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
         mutableStateOf(if (initialFiles.isNotEmpty()) Overlay.Send else Overlay.None)
     }
 
+    var showAbout by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         sendVm.addInitialFiles(initialFiles)
         updates.checkOnce()
     }
+
+    if (showAbout) AboutDialog(onDismiss = { showAbout = false })
+    // A newer Sharevo received from the other phone during a transfer.
+    val peerUpdate by PeerUpdate.available.collectAsState()
+    peerUpdate?.let { offer -> PeerUpdateDialog(offer) }
 
     when (overlay) {
         Overlay.Send -> SendScreen(sendVm, picker, onExit = { overlay = Overlay.None })
@@ -99,7 +111,7 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
                             onInvite = { overlay = Overlay.Invite },
                             onWebShare = { overlay = Overlay.WebShare },
                             onHistory = { overlay = Overlay.History },
-                            onReceivedFiles = { overlay = Overlay.ReceivedFiles },
+                            onAbout = { showAbout = true },
                         )
                         else -> ProfileTab(
                             updateState = updates.state,
@@ -113,7 +125,7 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
                 GlassBottomBar(
                     items = listOf(
                         BottomItem(Icons.Rounded.Home, stringResource(R.string.tab_home)),
-                        BottomItem(Icons.Rounded.Person, stringResource(R.string.tab_profile)),
+                        BottomItem(Icons.Rounded.Settings, stringResource(R.string.tab_settings)),
                     ),
                     selected = tab,
                     onSelect = { tab = it },

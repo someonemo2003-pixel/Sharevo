@@ -139,4 +139,17 @@
     <string name="home_recent">آخر التحويلات</string>
     <string name="home_see_all">عرض الكل</string>
     <string name="home_recent_empty">ستظهر هنا الملفات التي ترسلها أو تستقبلها.</string>
+    <string name="picker_search">بحث</string>
+    <string name="picker_search_hint">ابحث بالاسم…</string>
+    <string name="picker_search_clear">مسح البحث</string>
+    <string name="picker_no_results">لا توجد نتائج</string>
+    <string name="about_title">حول التطبيق</string>
+    <string name="about_text">Sharevo لنقل الملفات بسرعة بين الهواتف بدون إنترنت، عبر Wi-Fi Direct أو نفس الشبكة.</string>
+    <string name="action_close">إغلاق</string>
+    <string name="tab_settings">الإعدادات</string>
+    <string name="settings_edit_name">تغيير الاسم</string>
+    <string name="settings_receive_folder">مكان حفظ الملفات المستلمة</string>
+    <string name="settings_receive_folder_reset">رجوع للمكان الافتراضي</string>
+    <string name="peer_update_title">إصدار أحدث من Sharevo</string>
+    <string name="peer_update_text">وصل إصدار أحدث (%2$s) من جهاز %1$s أثناء النقل. تحب تحدّث التطبيق الآن؟</string>
 </resources>

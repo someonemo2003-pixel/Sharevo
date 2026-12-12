@@ -6,12 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.sharevo.app.data.ApkFile
 import com.sharevo.app.data.InstalledApp
 import com.sharevo.app.data.InstalledApps
 import com.sharevo.app.data.MediaItem
 import com.sharevo.app.data.MediaKind
 import com.sharevo.app.data.MediaRepository
-import com.sharevo.app.transfer.PickedFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -29,11 +29,17 @@ class PickerViewModel(app: Application) : AndroidViewModel(app) {
 
     var tab by mutableStateOf(PickerTab.Photos)
 
+    /** Search text; blank = show everything. */
+    var query by mutableStateOf("")
+    var searching by mutableStateOf(false)
+
+    fun matches(name: String) = query.isBlank() || name.contains(query.trim(), ignoreCase = true)
+
     val photos = Loadable<List<MediaItem>>()
     val videos = Loadable<List<MediaItem>>()
     val music = Loadable<List<MediaItem>>()
     val apps = Loadable<List<InstalledApp>>()
-    val apkFiles = Loadable<List<PickedFile>>()
+    val apkFiles = Loadable<List<ApkFile>>()
 
     fun media(kind: MediaKind) = when (kind) {
         MediaKind.Images -> photos

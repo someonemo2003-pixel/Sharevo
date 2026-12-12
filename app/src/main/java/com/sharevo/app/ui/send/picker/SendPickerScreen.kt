@@ -28,11 +28,14 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -84,7 +89,23 @@ fun SendPickerScreen(
         }
     }
 
-    GlassScreen(stringResource(R.string.send_title), onBack = onBack) {
+    GlassScreen(
+        stringResource(R.string.send_title),
+        onBack = onBack,
+        action = {
+            IconButton(onClick = {
+                picker.searching = !picker.searching
+                if (!picker.searching) picker.query = ""
+            }) {
+                Icon(
+                    if (picker.searching) Icons.Rounded.SearchOff else Icons.Rounded.Search,
+                    stringResource(R.string.picker_search),
+                    tint = SharevoColors.Navy,
+                )
+            }
+        },
+    ) {
+        if (picker.searching) SearchField(picker)
         CategoryBar(picker.tab) { picker.tab = it }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -93,11 +114,31 @@ fun SendPickerScreen(
                 PickerTab.Photos -> VisualSection(vm, picker, MediaKind.Images)
                 PickerTab.Videos -> VisualSection(vm, picker, MediaKind.Videos)
                 PickerTab.Music -> MusicSection(vm, picker)
-                PickerTab.Files -> FilesSection(vm)
+                PickerTab.Files -> FilesSection(vm, picker)
             }
         }
         SelectionBar(vm, onSend, actionLabel ?: stringResource(R.string.action_send))
     }
+}
+
+@Composable
+private fun SearchField(picker: PickerViewModel) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    OutlinedTextField(
+        value = picker.query,
+        onValueChange = { picker.query = it },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp).focusRequester(focus),
+        placeholder = { Text(stringResource(R.string.picker_search_hint)) },
+        leadingIcon = { Icon(Icons.Rounded.Search, null) },
+        trailingIcon = {
+            if (picker.query.isNotEmpty()) {
+                IconButton(onClick = { picker.query = "" }) { Icon(Icons.Rounded.Close, stringResource(R.string.picker_search_clear)) }
+            }
+        },
+        singleLine = true,
+        shape = CircleShape,
+    )
 }
 
 @Composable
@@ -125,7 +166,11 @@ private fun AppsSection(vm: SendViewModel, picker: PickerViewModel) {
             when {
                 apps == null -> CenteredLoading()
                 apps.isEmpty() -> CenteredMessage(stringResource(R.string.picker_nothing))
-                else -> InstalledAppsList(apps, vm)
+                else -> {
+                    val shown = apps.filter { picker.matches(it.label) }
+                    if (shown.isEmpty()) CenteredMessage(stringResource(R.string.picker_no_results))
+                    else InstalledAppsGrid(shown, vm)
+                }
             }
         } else {
             AllFilesAccessGate(onGranted = { picker.loadApkFiles(force = true) }) {
@@ -134,7 +179,11 @@ private fun AppsSection(vm: SendViewModel, picker: PickerViewModel) {
                 when {
                     files == null -> CenteredLoading()
                     files.isEmpty() -> CenteredMessage(stringResource(R.string.picker_no_apk))
-                    else -> PlainFileList(files, vm, Icons.Rounded.Android)
+                    else -> {
+                        val shown = files.filter { picker.matches(it.picked.name) }
+                        if (shown.isEmpty()) CenteredMessage(stringResource(R.string.picker_no_results))
+                        else ApkFileList(shown, vm)
+                    }
                 }
             }
         }
@@ -147,7 +196,8 @@ private fun VisualSection(vm: SendViewModel, picker: PickerViewModel, kind: Medi
     var sub by rememberSaveable(kind) { mutableIntStateOf(0) }
     var openFolderId by rememberSaveable(kind) { mutableStateOf<String?>(null) }
     LaunchedEffect(kind) { picker.loadMedia(kind) }
-    val items = picker.media(kind).value
+    val all = picker.media(kind).value
+    val items = remember(all, picker.query) { all?.filter { picker.matches(it.name) } }
     val folders = remember(items) { items?.groupIntoFolders().orEmpty() }
 
     Column(Modifier.fillMaxSize()) {
@@ -162,7 +212,9 @@ private fun VisualSection(vm: SendViewModel, picker: PickerViewModel, kind: Medi
         val open = folders.firstOrNull { it.id == openFolderId }
         when {
             items == null -> if (picker.media(kind).loading) CenteredLoading() else NoMediaAccess()
-            items.isEmpty() -> CenteredMessage(stringResource(R.string.picker_nothing))
+            items.isEmpty() -> CenteredMessage(
+                stringResource(if (picker.query.isBlank()) R.string.picker_nothing else R.string.picker_no_results)
+            )
             sub == 0 -> MediaGrid(items, vm)
             open != null -> {
                 BackHandler { openFolderId = null }
@@ -179,7 +231,8 @@ private fun MusicSection(vm: SendViewModel, picker: PickerViewModel) {
     var sub by rememberSaveable { mutableIntStateOf(0) }
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { picker.loadMedia(MediaKind.Audio) }
-    val items = picker.music.value
+    val all = picker.music.value
+    val items = remember(all, picker.query) { all?.filter { picker.matches(it.name) } }
     val folders: List<MediaFolder> = remember(items) { items?.groupIntoFolders().orEmpty() }
 
     Column(Modifier.fillMaxSize()) {
@@ -189,7 +242,9 @@ private fun MusicSection(vm: SendViewModel, picker: PickerViewModel) {
         val open = folders.firstOrNull { it.id == openFolderId }
         when {
             items == null -> if (picker.music.loading) CenteredLoading() else NoMediaAccess()
-            items.isEmpty() -> CenteredMessage(stringResource(R.string.picker_nothing))
+            items.isEmpty() -> CenteredMessage(
+                stringResource(if (picker.query.isBlank()) R.string.picker_nothing else R.string.picker_no_results)
+            )
             sub == 0 -> MusicList(items, vm)
             open != null -> {
                 BackHandler { openFolderId = null }
@@ -202,7 +257,7 @@ private fun MusicSection(vm: SendViewModel, picker: PickerViewModel) {
 }
 
 @Composable
-private fun FilesSection(vm: SendViewModel) {
+private fun FilesSection(vm: SendViewModel, picker: PickerViewModel) {
     val systemPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         vm.addFiles(uris)
     }
@@ -211,7 +266,7 @@ private fun FilesSection(vm: SendViewModel) {
             onClick = { systemPicker.launch(arrayOf("*/*")) },
             modifier = Modifier.padding(horizontal = 8.dp),
         ) { Text(stringResource(R.string.picker_other_apps)) }
-        AllFilesAccessGate { StorageBrowser(vm) }
+        AllFilesAccessGate { StorageBrowser(vm, picker::matches) }
     }
 }
 

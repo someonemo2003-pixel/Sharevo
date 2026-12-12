@@ -2,10 +2,13 @@ package com.sharevo.app.transfer
 
 import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import android.os.Environment
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
+import com.sharevo.app.data.ReceiveFolder
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -26,14 +29,35 @@ class SaveTarget(
 }
 
 /**
- * Saves received files to Download/Sharevo.
+ * Saves received files to the folder chosen in settings, or by default to Download/Sharevo.
  * Android 10+ uses MediaStore (no permission needed). Android 8-9 uses the app's own
  * Download folder so no storage permission is needed either.
  */
 class FileSaver(private val context: Context) {
 
-    fun create(name: String): SaveTarget =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) createInMediaStore(name) else createLegacy(name)
+    fun create(name: String): SaveTarget {
+        ReceiveFolder.get(context)?.let { tree ->
+            runCatching { return createInTree(tree, name) }
+        }
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) createInMediaStore(name) else createLegacy(name)
+    }
+
+    /** Saves into the folder the user chose in settings. The provider picks a unique name. */
+    private fun createInTree(tree: Uri, name: String): SaveTarget {
+        val resolver = context.contentResolver
+        val doc = DocumentsContract.createDocument(resolver, ReceiveFolder.documentUri(tree), mimeTypeOf(name), name)
+            ?: throw IOException("Cannot create $name")
+        val stream = resolver.openOutputStream(doc) ?: run {
+            DocumentsContract.deleteDocument(resolver, doc)
+            throw IOException("Cannot write $name")
+        }
+        return SaveTarget(
+            displayName = name,
+            stream = stream,
+            onCommit = {},
+            onAbort = { DocumentsContract.deleteDocument(resolver, doc) },
+        )
+    }
 
     private fun createInMediaStore(name: String): SaveTarget {
         val resolver = context.contentResolver

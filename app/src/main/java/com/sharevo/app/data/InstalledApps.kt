@@ -3,7 +3,6 @@ package com.sharevo.app.data
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import com.sharevo.app.transfer.PickedFile
 import java.io.File
@@ -13,7 +12,6 @@ data class InstalledApp(
     val packageName: String,
     val label: String,
     val apk: File,
-    val icon: Drawable?,
 ) {
     fun toPickedFile(): PickedFile {
         val safeLabel = label.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_").ifBlank { packageName }
@@ -22,7 +20,7 @@ data class InstalledApp(
 }
 
 object InstalledApps {
-    /** Apps that show in the launcher, except Sharevo itself, sorted by name. Slow: call off the main thread. */
+    /** Apps that show in the launcher, except Sharevo itself, sorted by name. Icons load lazily per tile. */
     fun load(context: Context): List<InstalledApp> {
         val pm = context.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -38,7 +36,6 @@ object InstalledApps {
                     packageName = info.packageName,
                     label = info.loadLabel(pm).toString(),
                     apk = apk,
-                    icon = runCatching { info.loadIcon(pm) }.getOrNull(),
                 )
             }
             .sortedBy { it.label.lowercase() }
