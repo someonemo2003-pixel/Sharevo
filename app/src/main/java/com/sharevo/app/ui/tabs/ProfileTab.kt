@@ -98,7 +98,7 @@ fun ProfileTab(
                     }) { Icon(Icons.Rounded.Edit, stringResource(R.string.settings_edit_name), tint = SharevoColors.Muted) }
                 }
             }
-            UpdateBanner(updateState, onUpdate, onInstallUpdate, onDismissUpdate)
+            UpdateBanner(updateState, onUpdate, onInstallUpdate, onDismissUpdate, Modifier.padding(top = 16.dp))
             Spacer(Modifier.height(16.dp))
 
             // Settings list
