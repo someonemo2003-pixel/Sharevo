@@ -10,27 +10,31 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 
-/** Sharevo's soft-blue "glass" palette. */
+/** Sharevo palette: slate-navy background, bright blue accent, orange and green highlights. */
 object SharevoColors {
-    val Primary = Color(0xFF4F86FF)
-    val PrimaryDeep = Color(0xFF2448D8)
-    val Violet = Color(0xFF9B7BFF)
+    val Primary = Color(0xFF2382E1)
+    val PrimaryDeep = Color(0xFF1A6CC4)
+    val Violet = Color(0xFFF5A623)
     /** Main text colour: white, on the dark background. */
     val Navy = Color.White
     /** Secondary text: still white, slightly softer so hierarchy stays readable. */
     val Muted = Color.White.copy(alpha = 0.72f)
-    val Online = Color(0xFF2ECC71)
-    val SkyTop = Color(0xFF0B1022)
-    val SkyMid = Color(0xFF0A0F1E)
-    val SkyBottom = Color(0xFF080C18)
-    val Glow = Color(0xFF2B4AB8)
-    val GlassFill = Color.White.copy(alpha = 0.06f)
-    val GlassStrong = Color.White.copy(alpha = 0.10f)
-    val GlassBorder = Color.White.copy(alpha = 0.12f)
-    val BarFill = Color(0xF0141A2E)
+    val Online = Color(0xFF71D21D)
+    val SkyTop = Color(0xFF35456B)
+    val SkyMid = Color(0xFF41537E)
+    val SkyBottom = Color(0xFF5B6B94)
+    val Glow = Color(0xFF7787AB)
+    val GlassFill = Color.White.copy(alpha = 0.08f)
+    val GlassStrong = Color.White.copy(alpha = 0.14f)
+    val GlassBorder = Color.White.copy(alpha = 0.18f)
+    val BarFill = Color(0xF02F3D60)
 
-    val SendGradient = Brush.linearGradient(listOf(Color(0xFF4F86FF), Color(0xFF2B4FE0)))
-    val LogoGradient = Brush.linearGradient(listOf(Color(0xFF2FA8FF), Color(0xFF3A6BF5), Color(0xFF8A5CF0)))
+    /** Accent for "Receive" (kept the old name so existing code keeps working). */
+    val Orange get() = Violet
+    val Green get() = Online
+
+    val SendGradient = Brush.linearGradient(listOf(Color(0xFF3F92E5), Color(0xFF1A6CC4)))
+    val LogoGradient = Brush.linearGradient(listOf(Color(0xFF4FA3F0), Color(0xFF2382E1), Color(0xFF1A5FB4)))
 }
 
 private val ColorScheme = darkColorScheme(
@@ -38,8 +42,8 @@ private val ColorScheme = darkColorScheme(
     onPrimary = Color.White,
     secondary = SharevoColors.Violet,
     background = SharevoColors.SkyMid,
-    surface = Color(0xFF151B2E),
-    surfaceContainer = Color(0xFF1A2136),
+    surface = Color(0xFF3A4A72),
+    surfaceContainer = Color(0xFF41537E),
     onSecondary = Color.White,
     onTertiary = Color.White,
     onBackground = Color.White,
@@ -49,9 +53,9 @@ private val ColorScheme = darkColorScheme(
     onSecondaryContainer = Color.White,
     onTertiaryContainer = Color.White,
     onError = Color.White,
-    inverseSurface = Color(0xFF2A3350),
+    inverseSurface = Color(0xFF2F3D60),
     inverseOnSurface = Color.White,
-    outline = Color(0xFF3A4566),
+    outline = Color(0xFF6D7CA1),
 )
 
 private val Base = Typography()

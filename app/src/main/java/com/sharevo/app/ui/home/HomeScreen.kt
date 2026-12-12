@@ -1,5 +1,13 @@
 package com.sharevo.app.ui.home
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -105,7 +113,7 @@ fun HomeScreen(
                 icon = Icons.Rounded.Download,
                 title = stringResource(R.string.action_receive),
                 subtitle = stringResource(R.string.home_receive_sub),
-                accent = SharevoColors.Violet,
+                accent = SharevoColors.Orange,
                 onClick = onReceive,
                 modifier = Modifier.weight(1f),
             )
@@ -177,6 +185,11 @@ private fun MenuItem(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 /** Tall glass card with a coloured glow, for Send and Receive. */
+/**
+ * Big Send / Receive card with a 3D glass look: a coloured drop shadow lifts it off the page,
+ * a frosted gradient body with a glossy highlight, a light rim on the top edge, and a raised
+ * icon "button" that has its own shadow. It sinks slightly while pressed.
+ */
 @Composable
 private fun ActionCard(
     icon: ImageVector,
@@ -187,31 +200,82 @@ private fun ActionCard(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(32.dp)
-    Column(
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, label = "press")
+    val lift by animateDpAsState(if (pressed) 6.dp else 18.dp, label = "lift")
+
+    Box(
         modifier
             .height(240.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(lift, shape, ambientColor = accent, spotColor = accent)
             .clip(shape)
             .background(
-                Brush.verticalGradient(
-                    listOf(accent.copy(alpha = 0.10f), accent.copy(alpha = 0.04f), accent.copy(alpha = 0.22f))
+                Brush.linearGradient(
+                    listOf(accent.copy(alpha = 0.95f), accent.copy(alpha = 0.55f), SharevoColors.SkyTop.copy(alpha = 0.9f)),
+                    start = Offset(0f, 0f),
+                    end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
                 )
             )
-            .border(1.5.dp, accent.copy(alpha = 0.55f), shape)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .border(
+                1.5.dp,
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.75f), Color.White.copy(alpha = 0.08f), accent.copy(alpha = 0.4f))),
+                shape,
+            )
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
     ) {
-        Icon(icon, null, tint = accent, modifier = Modifier.size(64.dp))
-        Spacer(Modifier.height(18.dp))
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = SharevoColors.Navy)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = SharevoColors.Muted,
-            textAlign = TextAlign.Center,
-        )
+        // Glass: a soft glossy light from the top corner and a frosted lower half.
+        Canvas(Modifier.matchParentSize()) {
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = 0.45f), Color.Transparent),
+                    center = Offset(size.width * 0.2f, 0f),
+                    radius = size.width * 0.9f,
+                ),
+                radius = size.width * 0.9f,
+                center = Offset(size.width * 0.2f, 0f),
+            )
+            drawCircle(
+                Color.White.copy(alpha = 0.10f),
+                radius = size.width * 0.55f,
+                center = Offset(size.width * 1.05f, size.height * 1.0f),
+            )
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.18f))),
+                topLeft = Offset(0f, size.height * 0.55f),
+            )
+        }
+        Column(
+            Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Raised round "button" holding the icon.
+            Box(
+                Modifier
+                    .size(84.dp)
+                    .shadow(14.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black)
+                    .clip(CircleShape)
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.75f))))
+                    .border(2.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, null, tint = accent, modifier = Modifier.size(42.dp))
+            }
+            Spacer(Modifier.height(18.dp))
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
