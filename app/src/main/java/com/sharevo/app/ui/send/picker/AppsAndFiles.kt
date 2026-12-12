@@ -74,71 +74,82 @@ private val listPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
 /** Installed apps, five per row: icon with a small name under it. */
 @Composable
 fun InstalledAppsGrid(apps: List<InstalledApp>, vm: SendViewModel) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(5),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    AppTileGrid {
         items(apps, key = { it.packageName }) { app ->
             val picked = remember(app.packageName) { app.toPickedFile() }
-            val selected = vm.isSelected(picked)
-            Column(
-                Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (selected) SharevoColors.Primary.copy(alpha = 0.18f) else Color.Transparent)
-                    .clickable { vm.toggle(picked) }
-                    .padding(vertical = 8.dp, horizontal = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            AppTile(
+                label = app.label,
+                selected = vm.isSelected(picked),
+                onClick = { vm.toggle(picked) },
             ) {
-                Box {
-                    AsyncImage(
-                        model = AppIcon(app.packageName),
-                        contentDescription = app.label,
-                        modifier = Modifier.size(44.dp),
-                    )
-                    if (selected) SelectMark(true, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp), size = 18.dp)
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    app.label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
-                    color = SharevoColors.Navy,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
+                AsyncImage(model = AppIcon(app.packageName), contentDescription = app.label, modifier = Modifier.size(44.dp))
             }
         }
     }
 }
 
-/** APK files found on storage, with the icon of the app inside each. */
+/** APK files on storage, five per row like installed apps, with the icon of the app inside each. */
 @Composable
 fun ApkFileList(files: List<ApkFile>, vm: SendViewModel) {
-    val context = LocalContext.current
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
+    AppTileGrid {
         items(files, key = { it.picked.uri.toString() }) { apk ->
             val file = apk.picked
-            PickerRow(
+            AppTile(
+                label = file.name.removeSuffix(".apk").removeSuffix(".APK"),
                 selected = vm.isSelected(file),
                 onClick = { vm.toggle(file) },
-                leading = {
-                    if (apk.path != null) {
-                        SubcomposeAsyncImage(
-                            model = ApkIcon(apk.path),
-                            contentDescription = null,
-                            modifier = Modifier.size(44.dp),
-                            error = { IconBubble(Icons.Rounded.Android, 44.dp, tint = Color(0xFF3DBE55)) },
-                        )
-                    } else {
-                        IconBubble(Icons.Rounded.Android, 44.dp, tint = Color(0xFF3DBE55))
-                    }
-                },
-                title = file.name,
-                subtitle = Formatter.formatShortFileSize(context, maxOf(file.size, 0L)),
-            )
+            ) {
+                val fallback = @Composable { IconBubble(Icons.Rounded.Android, 44.dp, tint = Color(0xFF3DBE55)) }
+                if (apk.path != null) {
+                    SubcomposeAsyncImage(
+                        model = ApkIcon(apk.path),
+                        contentDescription = null,
+                        modifier = Modifier.size(44.dp),
+                        error = { fallback() },
+                    )
+                } else {
+                    fallback()
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun AppTileGrid(content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(5),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        content = content,
+    )
+}
+
+/** One app tile: icon, check mark when selected, small name under it. */
+@Composable
+private fun AppTile(label: String, selected: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) SharevoColors.Primary.copy(alpha = 0.18f) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box {
+            icon()
+            if (selected) SelectMark(true, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp), size = 18.dp)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
+            color = SharevoColors.Navy,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
