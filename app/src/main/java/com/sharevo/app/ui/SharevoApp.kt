@@ -24,11 +24,9 @@ import com.sharevo.app.ui.components.AppBackground
 import com.sharevo.app.ui.components.BottomItem
 import com.sharevo.app.ui.components.GlassBottomBar
 import com.sharevo.app.ui.home.HomeScreen
-import com.sharevo.app.ui.home.QuickAction
 import com.sharevo.app.ui.screens.ReceiveScreen
 import com.sharevo.app.ui.send.SendScreen
 import com.sharevo.app.ui.send.SendViewModel
-import com.sharevo.app.ui.send.picker.PickerTab
 import com.sharevo.app.ui.send.picker.PickerViewModel
 import com.sharevo.app.ui.send.picker.SendPickerScreen
 import com.sharevo.app.ui.webshare.InviteScreen
@@ -93,17 +91,6 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
                             onDismissUpdate = updates::dismiss,
                             onSend = { overlay = Overlay.Send },
                             onReceive = { overlay = Overlay.Receive },
-                            onQuickAction = { action ->
-                                // Quick actions open the send picker on the matching category.
-                                picker.tab = when (action) {
-                                    QuickAction.Photos -> PickerTab.Photos
-                                    QuickAction.Videos -> PickerTab.Videos
-                                    QuickAction.Apps -> PickerTab.Apps
-                                    QuickAction.Files -> PickerTab.Files
-                                }
-                                overlay = Overlay.Send
-                            },
-                            onOpenFiles = { tab = TAB_FILES },
                             onInvite = { overlay = Overlay.Invite },
                             onWebShare = { overlay = Overlay.WebShare },
                         )
