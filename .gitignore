@@ -12,3 +12,6 @@
 *.aab
 *.jks
 *.keystore
+desktop/build/
+desktop/.gradle/
+desktop/.kotlin/
