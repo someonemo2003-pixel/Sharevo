@@ -13,6 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sharevo.app.BuildConfig
+import com.sharevo.app.update.UpdateBanner
+import com.sharevo.app.update.UpdateViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,6 +28,25 @@ import com.sharevo.app.ui.theme.SharevoTheme
 
 @Composable
 fun HomeScreen(onSend: () -> Unit, onReceive: () -> Unit) {
+    val updates: UpdateViewModel = viewModel()
+    LaunchedEffect(Unit) { updates.checkOnce() }
+
+    HomeContent(onSend = onSend, onReceive = onReceive) {
+        UpdateBanner(
+            state = updates.state,
+            onUpdate = updates::startUpdate,
+            onInstall = updates::install,
+            onDismiss = updates::dismiss,
+        )
+    }
+}
+
+@Composable
+private fun HomeContent(
+    onSend: () -> Unit,
+    onReceive: () -> Unit,
+    banner: @Composable () -> Unit = {},
+) {
     Scaffold { padding ->
         Column(
             modifier = Modifier
@@ -32,6 +56,8 @@ fun HomeScreen(onSend: () -> Unit, onReceive: () -> Unit) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            banner()
+            Spacer(Modifier.height(24.dp))
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.displayMedium,
@@ -51,6 +77,11 @@ fun HomeScreen(onSend: () -> Unit, onReceive: () -> Unit) {
                 onClick = onReceive,
                 modifier = Modifier.fillMaxWidth().height(64.dp),
             ) { Text(stringResource(R.string.action_receive), style = MaterialTheme.typography.titleLarge) }
+            Spacer(Modifier.height(32.dp))
+            Text(
+                stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
@@ -58,5 +89,5 @@ fun HomeScreen(onSend: () -> Unit, onReceive: () -> Unit) {
 @Preview(showBackground = true, locale = "ar")
 @Composable
 private fun HomePreview() {
-    SharevoTheme(dynamicColor = false) { HomeScreen(onSend = {}, onReceive = {}) }
+    SharevoTheme(dynamicColor = false) { HomeContent(onSend = {}, onReceive = {}) }
 }

@@ -6,10 +6,16 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write # needed to publish releases
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      HAS_SIGNING_KEY: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -23,9 +29,37 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
           name: sharevo-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Restore signing key
+        if: env.HAS_SIGNING_KEY == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/sharevo-release.jks"
+          echo "SHAREVO_KEYSTORE=$RUNNER_TEMP/sharevo-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        if: env.HAS_SIGNING_KEY == 'true'
+        env:
+          SHAREVO_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/sharevo.apk"
+
+      - name: Publish GitHub release
+        if: env.HAS_SIGNING_KEY == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          TAG="v0.1.${VERSION_CODE}"
+          gh release create "$TAG" "$RUNNER_TEMP/sharevo.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Sharevo $TAG" \
+            --notes "${NOTES:-Build $VERSION_CODE}"

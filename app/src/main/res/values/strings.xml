@@ -35,4 +35,14 @@
     <string name="progress_file">ملف %1$d من %2$d: %3$s</string>
     <string name="transfer_failed">فشل النقل</string>
     <string name="notif_channel">نقل الملفات</string>
+
+    <string name="app_version">الإصدار %1$s</string>
+    <string name="update_available">نسخة جديدة متاحة: %1$s</string>
+    <string name="update_now">تحديث الآن</string>
+    <string name="update_later">لاحقاً</string>
+    <string name="update_downloading">جارٍ تنزيل التحديث…</string>
+    <string name="update_ready">التحديث جاهز للتثبيت</string>
+    <string name="update_allow_hint">إذا طُلب منك، اسمح لـ Sharevo بتثبيت التطبيقات ثم ارجع واضغط «تثبيت».</string>
+    <string name="update_install">تثبيت</string>
+    <string name="update_failed">تعذّر تنزيل التحديث</string>
 </resources>

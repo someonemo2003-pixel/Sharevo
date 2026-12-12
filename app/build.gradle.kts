@@ -3,6 +3,15 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// CI passes the build number, so every published build has a higher versionCode
+// than the one before it. That is what the in-app updater compares.
+val buildNumber = providers.environmentVariable("VERSION_CODE").orNull?.toIntOrNull() ?: 1
+
+// Release signing key, provided by CI from repository secrets. Every release must be
+// signed with the same key, otherwise Android refuses to install it as an update.
+val keystorePath = providers.environmentVariable("SHAREVO_KEYSTORE").orNull
+val keystorePassword = providers.environmentVariable("SHAREVO_KEYSTORE_PASSWORD").orNull
+
 android {
     namespace = "com.sharevo.app"
     // Recent Compose libraries need Android 17 (API 37.1+) to compile against.
@@ -16,8 +25,22 @@ android {
         applicationId = "com.sharevo.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = buildNumber
+        versionName = "0.1.$buildNumber"
+
+        // GitHub repository whose Releases the app checks for updates.
+        buildConfigField("String", "UPDATE_REPO", "\"someonemo2003-pixel/Sharevo\"")
+    }
+
+    signingConfigs {
+        create("release") {
+            if (keystorePath != null && keystorePassword != null) {
+                storeFile = file(keystorePath)
+                storePassword = keystorePassword
+                keyAlias = "sharevo"
+                keyPassword = keystorePassword
+            }
+        }
     }
 
     buildTypes {
@@ -27,6 +50,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Without the CI key (local builds), fall back to the debug key so the build still works.
+            signingConfig = if (keystorePath != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 
@@ -37,6 +66,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
