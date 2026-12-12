@@ -6,6 +6,7 @@ import android.os.Build
 import android.provider.Settings
 import android.text.format.Formatter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
@@ -120,7 +121,9 @@ private fun AppTileGrid(content: androidx.compose.foundation.lazy.grid.LazyGridS
     LazyVerticalGrid(
         columns = GridCells.Fixed(5),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        // A clear gap on both axes so neighbouring selected tiles never merge into one block.
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content,
     )
@@ -129,10 +132,12 @@ private fun AppTileGrid(content: androidx.compose.foundation.lazy.grid.LazyGridS
 /** One app tile: icon, check mark when selected, small name under it. */
 @Composable
 private fun AppTile(label: String, selected: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
     Column(
         Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) SharevoColors.Primary.copy(alpha = 0.18f) else Color.Transparent)
+            .clip(shape)
+            .background(if (selected) SharevoColors.Primary.copy(alpha = 0.22f) else Color.Transparent)
+            .border(1.dp, if (selected) SharevoColors.Primary.copy(alpha = 0.7f) else Color.Transparent, shape)
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
