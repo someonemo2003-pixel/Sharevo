@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sharevo</string>
+    <string name="home_tagline">شارك ملفاتك بسرعة بدون إنترنت</string>
+
+    <string name="action_send">إرسال</string>
+    <string name="action_receive">استقبال</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_remove">إزالة</string>
+    <string name="action_done">تم</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_cancel">إلغاء</string>
+
+    <string name="send_title">إرسال ملفات</string>
+    <string name="send_pick_files">اختر الملفات</string>
+    <string name="send_no_files">لم تختر أي ملف بعد</string>
+    <string name="send_selected_count">الملفات المختارة: %1$d</string>
+    <string name="send_next">البحث عن جهاز مستقبِل</string>
+    <string name="send_choose_device">اختر الجهاز المستقبِل</string>
+    <string name="send_searching">جارٍ البحث عن أجهزة قريبة…</string>
+    <string name="send_searching_hint">تأكد أن الجهاز الآخر متصل بنفس شبكة الواي فاي وأنه في وضع «استقبال».</string>
+    <string name="send_connecting">جارٍ الاتصال…</string>
+    <string name="send_sending_to">جارٍ الإرسال إلى %1$s</string>
+    <string name="send_done">تم إرسال الملفات (%1$d) إلى %2$s</string>
+
+    <string name="receive_title">استقبال ملفات</string>
+    <string name="receive_device_name">اسم جهازك: %1$s</string>
+    <string name="receive_waiting">بانتظار جهاز مُرسِل…</string>
+    <string name="receive_hint">افتح Sharevo على الجهاز الآخر واضغط «إرسال». يجب أن يكون الجهازان على نفس شبكة الواي فاي.</string>
+    <string name="receive_receiving_from">جارٍ الاستلام من %1$s</string>
+    <string name="receive_done">تم استلام الملفات (%1$d) من %2$s</string>
+    <string name="receive_done_count">تم استلام الملفات (%1$d)</string>
+    <string name="receive_saved_in">محفوظة في مجلد Download/Sharevo</string>
+
+    <string name="progress_file">ملف %1$d من %2$d: %3$s</string>
+    <string name="transfer_failed">فشل النقل</string>
+    <string name="notif_channel">نقل الملفات</string>
+</resources>

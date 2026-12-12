@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_tagline">Share files fast, no internet needed</string>
+
+    <string name="action_send">Send</string>
+    <string name="action_receive">Receive</string>
+    <string name="action_back">Back</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_done">Done</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_cancel">Cancel</string>
+
+    <string name="send_title">Send files</string>
+    <string name="send_pick_files">Choose files</string>
+    <string name="send_no_files">No files chosen yet</string>
+    <string name="send_selected_count">Selected files: %1$d</string>
+    <string name="send_next">Find a receiver</string>
+    <string name="send_choose_device">Choose the receiving device</string>
+    <string name="send_searching">Looking for nearby devices…</string>
+    <string name="send_searching_hint">Make sure the other device is on the same Wi-Fi network and in Receive mode.</string>
+    <string name="send_connecting">Connecting…</string>
+    <string name="send_sending_to">Sending to %1$s</string>
+    <string name="send_done">Sent %1$d file(s) to %2$s</string>
+
+    <string name="receive_title">Receive files</string>
+    <string name="receive_device_name">Your device name: %1$s</string>
+    <string name="receive_waiting">Waiting for a sender…</string>
+    <string name="receive_hint">Open Sharevo on the other device and tap Send. Both devices must be on the same Wi-Fi network.</string>
+    <string name="receive_receiving_from">Receiving from %1$s</string>
+    <string name="receive_done">Received %1$d file(s) from %2$s</string>
+    <string name="receive_done_count">Received %1$d file(s)</string>
+    <string name="receive_saved_in">Saved in Download/Sharevo</string>
+
+    <string name="progress_file">File %1$d of %2$d: %3$s</string>
+    <string name="transfer_failed">Transfer failed</string>
+    <string name="notif_channel">File transfers</string>
+</resources>
