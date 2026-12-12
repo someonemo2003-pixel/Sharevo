@@ -104,4 +104,32 @@
     <string name="picker_empty_folder">This folder is empty</string>
     <string name="picker_selecting">Selecting the folder\'s files…</string>
     <string name="picker_other_apps">Choose from another app…</string>
+
+    <string name="invite_title">Invite</string>
+    <string name="invite_scan">Scan to download Sharevo</string>
+    <string name="invite_share_link">Share download link</string>
+    <string name="invite_apk_title">Send the app itself</string>
+    <string name="invite_apk_hint">Share the Sharevo file over Bluetooth, WhatsApp or any other app.</string>
+    <string name="invite_share_apk">Share APK file</string>
+    <string name="invite_offline_title">No internet?</string>
+    <string name="invite_offline_hint">Open WebShare; the other phone will find a "Get the app" button on the page.</string>
+    <string name="invite_message">Try Sharevo to share files fast, no internet needed: %1$s</string>
+    <string name="webshare_title">WebShare</string>
+    <string name="webshare_running">WebShare is running</string>
+    <string name="webshare_browser">Browser</string>
+    <string name="webshare_step_open">Scan the code or open the address in the other device\'s browser</string>
+    <string name="webshare_no_network">No network. Turn on the hotspot below or join a Wi‑Fi network.</string>
+    <string name="webshare_same_network">The other device must be on the same Wi‑Fi or connected to this phone\'s hotspot.</string>
+    <string name="webshare_hotspot_title">Other device not on the same network?</string>
+    <string name="webshare_hotspot_hint">Start a hotspot on this phone and connect the other device to it.</string>
+    <string name="webshare_hotspot_on">Start hotspot</string>
+    <string name="webshare_hotspot_off">Stop hotspot</string>
+    <string name="webshare_hotspot_scan">Scan this code with the other device\'s camera to join, then scan the address code above.</string>
+    <string name="webshare_hotspot_creds">Network: %1$s\nPassword: %2$s</string>
+    <string name="webshare_hotspot_error">Could not start the hotspot. Turn off the regular hotspot if it is on and try again.</string>
+    <string name="webshare_shared_files">Files offered for download (%1$d)</string>
+    <string name="webshare_choose_files">Choose files</string>
+    <string name="webshare_uploads_hint">The other device can also upload files to you from the page; they are saved in Download/Sharevo.</string>
+    <string name="webshare_uploads_count">Files received from the browser: %1$d</string>
+    <string name="webshare_stop">Stop WebShare</string>
 </resources>

@@ -2,6 +2,8 @@
 <paths>
     <!-- Downloaded update APKs, handed to the system installer. -->
     <cache-path name="updates" path="updates/" />
+    <!-- Copy of Sharevo's own APK for the Invite screen. -->
+    <cache-path name="invite" path="invite/" />
     <!-- Received files on Android 8-9 (app-specific Download folder). -->
     <external-files-path name="received" path="Download/" />
 </paths>

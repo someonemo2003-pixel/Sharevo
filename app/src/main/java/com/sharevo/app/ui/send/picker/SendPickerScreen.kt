@@ -64,7 +64,13 @@ import com.sharevo.app.ui.theme.SharevoColors
  * under them, the content filling the rest, and a selection bar with the Send button at the bottom.
  */
 @Composable
-fun SendPickerScreen(vm: SendViewModel, picker: PickerViewModel, onBack: () -> Unit, onSend: () -> Unit) {
+fun SendPickerScreen(
+    vm: SendViewModel,
+    picker: PickerViewModel,
+    onBack: () -> Unit,
+    onSend: () -> Unit,
+    actionLabel: String? = null,
+) {
     val context = LocalContext.current
     BackHandler(onBack = onBack)
 
@@ -90,7 +96,7 @@ fun SendPickerScreen(vm: SendViewModel, picker: PickerViewModel, onBack: () -> U
                 PickerTab.Files -> FilesSection(vm)
             }
         }
-        SelectionBar(vm, onSend)
+        SelectionBar(vm, onSend, actionLabel ?: stringResource(R.string.action_send))
     }
 }
 
@@ -215,7 +221,7 @@ private fun NoMediaAccess() {
 }
 
 @Composable
-private fun SelectionBar(vm: SendViewModel, onSend: () -> Unit) {
+private fun SelectionBar(vm: SendViewModel, onSend: () -> Unit, label: String) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(28.dp)
     Row(
@@ -252,7 +258,7 @@ private fun SelectionBar(vm: SendViewModel, onSend: () -> Unit) {
         }
         Button(onClick = onSend, enabled = vm.files.isNotEmpty(), shape = CircleShape) {
             Icon(Icons.AutoMirrored.Rounded.Send, null, Modifier.padding(end = 6.dp))
-            Text(stringResource(R.string.action_send))
+            Text(label)
         }
     }
 }

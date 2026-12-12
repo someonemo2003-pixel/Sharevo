@@ -30,13 +30,16 @@ import com.sharevo.app.ui.send.SendScreen
 import com.sharevo.app.ui.send.SendViewModel
 import com.sharevo.app.ui.send.picker.PickerTab
 import com.sharevo.app.ui.send.picker.PickerViewModel
+import com.sharevo.app.ui.send.picker.SendPickerScreen
+import com.sharevo.app.ui.webshare.InviteScreen
+import com.sharevo.app.ui.webshare.WebShareScreen
 import com.sharevo.app.ui.tabs.FilesTab
 import com.sharevo.app.ui.tabs.HistoryTab
 import com.sharevo.app.ui.tabs.ProfileTab
 import com.sharevo.app.update.UpdateViewModel
 
 /** Full-screen flows shown on top of the tabs. */
-enum class Overlay { None, Send, Receive }
+enum class Overlay { None, Send, Receive, WebShare, WebSharePick, Invite }
 
 private const val TAB_HOME = 0
 private const val TAB_HISTORY = 1
@@ -62,6 +65,23 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
     when (overlay) {
         Overlay.Send -> SendScreen(sendVm, picker, onExit = { overlay = Overlay.None })
         Overlay.Receive -> ReceiveScreen(onExit = { overlay = Overlay.None })
+        Overlay.WebShare -> WebShareScreen(
+            vm = sendVm,
+            onPickFiles = { overlay = Overlay.WebSharePick },
+            onExit = { overlay = Overlay.None },
+        )
+        // The same picker as Send; its button brings the chosen files back to WebShare.
+        Overlay.WebSharePick -> SendPickerScreen(
+            vm = sendVm,
+            picker = picker,
+            onBack = { overlay = Overlay.WebShare },
+            onSend = { overlay = Overlay.WebShare },
+            actionLabel = stringResource(R.string.action_done),
+        )
+        Overlay.Invite -> InviteScreen(
+            onOpenWebShare = { overlay = Overlay.WebShare },
+            onExit = { overlay = Overlay.None },
+        )
         Overlay.None -> AppBackground {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {
@@ -84,7 +104,8 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
                                 overlay = Overlay.Send
                             },
                             onOpenFiles = { tab = TAB_FILES },
-                            onSettings = { tab = TAB_PROFILE },
+                            onInvite = { overlay = Overlay.Invite },
+                            onWebShare = { overlay = Overlay.WebShare },
                         )
                         TAB_HISTORY -> HistoryTab()
                         TAB_FILES -> FilesTab()

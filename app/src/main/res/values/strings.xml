@@ -105,4 +105,32 @@
     <string name="picker_empty_folder">المجلد فارغ</string>
     <string name="picker_selecting">جارٍ تحديد ملفات المجلد…</string>
     <string name="picker_other_apps">اختيار من تطبيق آخر…</string>
+
+    <string name="invite_title">دعوة</string>
+    <string name="invite_scan">امسح الرمز لتنزيل Sharevo</string>
+    <string name="invite_share_link">مشاركة رابط التنزيل</string>
+    <string name="invite_apk_title">إرسال التطبيق نفسه</string>
+    <string name="invite_apk_hint">شارك ملف Sharevo عبر البلوتوث أو واتساب أو أي تطبيق آخر.</string>
+    <string name="invite_share_apk">مشاركة ملف APK</string>
+    <string name="invite_offline_title">بدون إنترنت؟</string>
+    <string name="invite_offline_hint">افتح WebShare، وسيجد الهاتف الآخر زر «تنزيل التطبيق» في الصفحة.</string>
+    <string name="invite_message">جرّب Sharevo لمشاركة الملفات بسرعة وبدون إنترنت: %1$s</string>
+    <string name="webshare_title">WebShare</string>
+    <string name="webshare_running">WebShare يعمل</string>
+    <string name="webshare_browser">متصفح</string>
+    <string name="webshare_step_open">امسح الرمز أو افتح العنوان في متصفح الجهاز الآخر</string>
+    <string name="webshare_no_network">لا توجد شبكة. شغّل نقطة الاتصال بالأسفل أو اتصل بشبكة واي فاي.</string>
+    <string name="webshare_same_network">يجب أن يكون الجهاز الآخر على نفس شبكة الواي فاي أو متصلاً بنقطة اتصال هذا الهاتف.</string>
+    <string name="webshare_hotspot_title">الجهاز الآخر ليس على نفس الشبكة؟</string>
+    <string name="webshare_hotspot_hint">شغّل نقطة اتصال من هذا الهاتف، ثم يتصل بها الجهاز الآخر.</string>
+    <string name="webshare_hotspot_on">تشغيل نقطة اتصال</string>
+    <string name="webshare_hotspot_off">إيقاف نقطة الاتصال</string>
+    <string name="webshare_hotspot_scan">امسح هذا الرمز بكاميرا الجهاز الآخر للاتصال، ثم امسح رمز العنوان بالأعلى.</string>
+    <string name="webshare_hotspot_creds">الشبكة: %1$s\nكلمة المرور: %2$s</string>
+    <string name="webshare_hotspot_error">تعذّر تشغيل نقطة الاتصال. أوقف نقطة الاتصال العادية إن كانت مفعّلة، ثم حاول مجدداً.</string>
+    <string name="webshare_shared_files">الملفات المعروضة للتنزيل (%1$d)</string>
+    <string name="webshare_choose_files">اختيار الملفات</string>
+    <string name="webshare_uploads_hint">ويمكن للجهاز الآخر رفع ملفات إليك من الصفحة، وتُحفظ في Download/Sharevo.</string>
+    <string name="webshare_uploads_count">ملفات مستلمة من المتصفح: %1$d</string>
+    <string name="webshare_stop">إيقاف WebShare</string>
 </resources>

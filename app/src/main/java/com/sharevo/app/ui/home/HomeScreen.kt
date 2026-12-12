@@ -5,6 +5,7 @@ import android.os.StatFs
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,8 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,7 +70,8 @@ fun HomeScreen(
     onReceive: () -> Unit,
     onQuickAction: (QuickAction) -> Unit,
     onOpenFiles: () -> Unit,
-    onSettings: () -> Unit,
+    onInvite: () -> Unit,
+    onWebShare: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -78,10 +81,12 @@ fun HomeScreen(
             .statusBarsPadding()
             .padding(horizontal = 20.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-            IconButton(onClick = onSettings) {
-                Icon(Icons.Rounded.Settings, stringResource(R.string.tab_profile), tint = SharevoColors.Navy)
-            }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        ) {
+            TopPill(Icons.Rounded.PersonAdd, stringResource(R.string.invite_title), onInvite)
+            TopPill(Icons.Rounded.Language, stringResource(R.string.webshare_title), onWebShare)
         }
         Header()
         Spacer(Modifier.height(20.dp))
@@ -95,6 +100,25 @@ fun HomeScreen(
         Spacer(Modifier.height(16.dp))
         StorageCard(onOpenFiles)
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Small glass pill button used for the Invite / WebShare shortcuts. */
+@Composable
+private fun TopPill(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.6f))
+            .border(1.dp, SharevoColors.GlassBorder, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = SharevoColors.Primary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = SharevoColors.Navy)
     }
 }
 
