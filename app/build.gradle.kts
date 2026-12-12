@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "com.sharevo.app"
-    compileSdk = 36
+    // Recent Compose libraries need Android 17 (API 37.1+) to compile against.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.sharevo.app"
