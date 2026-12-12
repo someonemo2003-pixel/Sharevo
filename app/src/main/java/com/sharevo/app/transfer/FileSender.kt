@@ -30,10 +30,15 @@ class FileSender(private val context: Context) {
         files: List<PickedFile>,
         onProgress: (TransferProgress) -> Unit,
     ) {
+        val locks = TransferLocks.acquire(context)
         try {
-            sendSession(peer, files, onProgress, Protocol.VERSION)
-        } catch (e: HandshakeRejected) {
-            sendSession(peer, files, onProgress, Protocol.VERSION_LEGACY)
+            try {
+                sendSession(peer, files, onProgress, Protocol.VERSION)
+            } catch (e: HandshakeRejected) {
+                sendSession(peer, files, onProgress, Protocol.VERSION_LEGACY)
+            }
+        } finally {
+            locks.release()
         }
     }
 
@@ -46,7 +51,7 @@ class FileSender(private val context: Context) {
         val host = requireNotNull(peer.host) { "Receiver address unknown" }
         connectWithRetry(host, peer.port).also { socket = it }.use { s ->
             s.soTimeout = Protocol.READ_TIMEOUT_MS
-            val out = DataOutputStream(BufferedOutputStream(s.getOutputStream(), CHUNK_SIZE))
+            val out = DataOutputStream(BufferedOutputStream(s.getOutputStream(), TransferLocks.IO_BUFFER))
             val input = DataInputStream(BufferedInputStream(s.getInputStream()))
 
             val total = if (files.any { it.size < 0 }) -1L else files.sumOf { it.size }
@@ -78,7 +83,7 @@ class FileSender(private val context: Context) {
                 report()
                 out.writeUTF(Protocol.sanitizeFileName(file.name))
                 out.writeLong(file.size)
-                val stream = context.contentResolver.openInputStream(file.uri)
+                val stream = context.contentResolver.openInputStream(file.uri)?.buffered(TransferLocks.IO_BUFFER)
                     ?: throw IOException("Cannot open ${file.name}")
                 stream.use { src ->
                     while (true) {
@@ -120,6 +125,7 @@ class FileSender(private val context: Context) {
         var last: IOException? = null
         repeat(6) { attempt ->
             val s = Socket()
+            TransferLocks.tune(s) // buffer sizes must be set before connecting
             try {
                 s.connect(InetSocketAddress(host, port), Protocol.CONNECT_TIMEOUT_MS)
                 return s

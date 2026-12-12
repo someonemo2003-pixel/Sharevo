@@ -1,4 +1,4 @@
-package com.sharevo.desktop
+package com.sharevo.app.ui.components
 
 /**
  * Turns progress samples into a transfer speed. The live speed is smoothed so the number does not

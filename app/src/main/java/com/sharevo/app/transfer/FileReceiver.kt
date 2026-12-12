@@ -16,7 +16,8 @@ class FileReceiver(private val context: Context) {
     /** Handles one incoming session on [socket] and returns the saved file names. Blocking. */
     fun receive(socket: Socket, onProgress: (TransferProgress) -> Unit): List<String> {
         socket.soTimeout = Protocol.READ_TIMEOUT_MS
-        val input = DataInputStream(BufferedInputStream(socket.getInputStream(), CHUNK_SIZE))
+        TransferLocks.tune(socket)
+        val input = DataInputStream(BufferedInputStream(socket.getInputStream(), TransferLocks.IO_BUFFER))
         val out = DataOutputStream(socket.getOutputStream())
 
         if (input.readInt() != Protocol.MAGIC) throw ProtocolException("Not a Sharevo sender")
@@ -46,7 +47,7 @@ class FileReceiver(private val context: Context) {
 
             val target = saver.create(name)
             try {
-                target.stream.use { dst ->
+                target.stream.buffered(TransferLocks.IO_BUFFER).use { dst ->
                     while (true) {
                         val n = input.readInt()
                         if (n == 0) break

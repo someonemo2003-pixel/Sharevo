@@ -107,7 +107,7 @@ class Sender {
     private suspend fun session(peer: Peer, files: List<File>, version: Int) = withContext(Dispatchers.IO) {
         connect(peer).also { socket = it }.use { s ->
             s.soTimeout = Protocol.READ_TIMEOUT_MS
-            val out = DataOutputStream(BufferedOutputStream(s.getOutputStream(), Protocol.CHUNK_SIZE))
+            val out = DataOutputStream(BufferedOutputStream(s.getOutputStream(), 1024 * 1024))
             val input = DataInputStream(BufferedInputStream(s.getInputStream()))
             val total = files.sumOf { it.length() }
 
@@ -139,7 +139,7 @@ class Sender {
                 report()
                 out.writeUTF(Protocol.sanitizeFileName(file.name))
                 out.writeLong(file.length())
-                file.inputStream().use { src ->
+                file.inputStream().buffered(1024 * 1024).use { src ->
                     while (true) {
                         ensureActive()
                         val n = src.read(buffer)
@@ -169,6 +169,11 @@ class Sender {
         var last: IOException? = null
         repeat(3) { attempt ->
             val s = Socket()
+            runCatching {
+                s.tcpNoDelay = true
+                s.sendBufferSize = 2 * 1024 * 1024
+                s.receiveBufferSize = 2 * 1024 * 1024
+            }
             try {
                 s.connect(InetSocketAddress(peer.host, peer.port), Protocol.CONNECT_TIMEOUT_MS)
                 return s

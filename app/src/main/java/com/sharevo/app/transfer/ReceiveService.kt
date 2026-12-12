@@ -65,7 +65,11 @@ class ReceiveService : Service() {
     }
 
     private fun startServer() {
-        val socket = ServerSocket(0)
+        // Set the receive buffer before binding so large TCP windows are negotiated.
+        val socket = ServerSocket().apply {
+            runCatching { receiveBufferSize = TransferLocks.SOCKET_BUFFER }
+            bind(java.net.InetSocketAddress(0))
+        }
         server = socket
         val name = DeviceName.get(this)
         advertiser.register(name, socket.localPort)
@@ -88,6 +92,7 @@ class ReceiveService : Service() {
             while (isActive) {
                 val client = runCatching { socket.accept() }.getOrNull() ?: break
                 client.use {
+                    val locks = TransferLocks.acquire(this@ReceiveService)
                     try {
                         var peer = ""
                         var bytes = 0L
@@ -106,6 +111,8 @@ class ReceiveService : Service() {
                     } catch (e: Exception) {
                         _status.value = TransferStatus.Failed(e.message ?: e.javaClass.simpleName)
                         notify(buildNotification(getString(R.string.transfer_failed), null))
+                    } finally {
+                        locks.release()
                     }
                 }
             }

@@ -29,7 +29,10 @@ class Receiver(private val folder: () -> File) {
     private val dns = mutableListOf<JmDNS>()
 
     fun start() {
-        val s = ServerSocket(0)
+        val s = ServerSocket().apply {
+            runCatching { receiveBufferSize = 2 * 1024 * 1024 }
+            bind(java.net.InetSocketAddress(0))
+        }
         server = s
         thread(name = "sharevo-accept", isDaemon = true) {
             while (!s.isClosed) {
@@ -65,7 +68,8 @@ class Receiver(private val folder: () -> File) {
 
     private fun handle(socket: Socket) {
         socket.soTimeout = Protocol.READ_TIMEOUT_MS
-        val input = DataInputStream(BufferedInputStream(socket.getInputStream(), Protocol.CHUNK_SIZE))
+        runCatching { socket.tcpNoDelay = true }
+        val input = DataInputStream(BufferedInputStream(socket.getInputStream(), 1024 * 1024))
         val out = DataOutputStream(socket.getOutputStream())
 
         if (input.readInt() != Protocol.MAGIC) throw ProtocolException("Not a Sharevo sender")
@@ -98,7 +102,7 @@ class Receiver(private val folder: () -> File) {
             val target = uniqueFile(dir, name)
             val part = File(dir, target.name + ".part")
             try {
-                part.outputStream().buffered(Protocol.CHUNK_SIZE).use { dst ->
+                part.outputStream().buffered(1024 * 1024).use { dst ->
                     while (true) {
                         val n = input.readInt()
                         if (n == 0) break

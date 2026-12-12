@@ -103,7 +103,7 @@ class P2pHost(private val context: Context) {
         if (!WifiDirectPermissions.supported(context) || !WifiDirectPermissions.granted(context)) return false
         return try {
             runCatching { p2p.call { p2p.manager.removeGroup(p2p.channel, it) } }
-            p2p.call { p2p.manager.createGroup(p2p.channel, it) }
+            createFastGroup()
 
             var group: WifiP2pGroup? = null
             for (i in 0 until 20) {
@@ -133,6 +133,29 @@ class P2pHost(private val context: Context) {
             Log.w(TAG, "Cannot start Wi-Fi Direct group", e)
             false
         }
+    }
+
+    /**
+     * Prefer a 5 GHz group: several times faster than 2.4 GHz and less crowded. Not every phone
+     * supports choosing the band, so fall back to the system's default group.
+     */
+    private suspend fun createFastGroup() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val suffix = (1..6).map { "abcdefghijkmnpqrstuvwxyz23456789".random() }.joinToString("")
+            val config = runCatching {
+                WifiP2pConfig.Builder()
+                    .setNetworkName("DIRECT-sv-Sharevo-$suffix")
+                    .setPassphrase((1..10).map { "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789".random() }.joinToString(""))
+                    .setGroupOperatingBand(WifiP2pConfig.GROUP_OWNER_BAND_5GHZ)
+                    .build()
+            }.getOrNull()
+            if (config != null) {
+                val ok = runCatching { p2p.call { p2p.manager.createGroup(p2p.channel, config, it) } }.isSuccess
+                if (ok) return
+                Log.d(TAG, "5 GHz group not supported, using the default band")
+            }
+        }
+        p2p.call { p2p.manager.createGroup(p2p.channel, it) }
     }
 
     /** Service discovery only answers while the device is itself discovering, so poke it regularly. */
