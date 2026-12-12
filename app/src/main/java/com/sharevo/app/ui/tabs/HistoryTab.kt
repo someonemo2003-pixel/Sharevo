@@ -15,8 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +41,7 @@ import com.sharevo.app.ui.components.IconBubble
 import com.sharevo.app.ui.theme.SharevoColors
 
 @Composable
-fun HistoryTab(modifier: Modifier = Modifier) {
+fun HistoryTab(onOpenReceived: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val entries by remember { HistoryStore.entries(context) }.collectAsState()
     val list = entries.orEmpty()
@@ -48,6 +50,9 @@ fun HistoryTab(modifier: Modifier = Modifier) {
         title = stringResource(R.string.tab_history),
         modifier = modifier,
         action = {
+            IconButton(onClick = onOpenReceived) {
+                Icon(Icons.Rounded.FolderOpen, stringResource(R.string.received_files), tint = SharevoColors.Primary)
+            }
             if (list.isNotEmpty()) {
                 TextButton(onClick = { HistoryStore.clear(context) }) { Text(stringResource(R.string.history_clear)) }
             }

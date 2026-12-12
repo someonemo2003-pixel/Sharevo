@@ -133,4 +133,5 @@
     <string name="webshare_uploads_count">Files received from the browser: %1$d</string>
     <string name="webshare_stop">Stop WebShare</string>
     <string name="webshare_hotspot_open">Network: %1$s\nOpen, no password</string>
+    <string name="received_files">Received files</string>
 </resources>

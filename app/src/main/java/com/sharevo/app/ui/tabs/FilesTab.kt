@@ -48,7 +48,7 @@ import kotlinx.coroutines.withContext
 
 /** Files received with Sharevo (Download/Sharevo). */
 @Composable
-fun FilesTab(modifier: Modifier = Modifier) {
+fun FilesTab(modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     var files by remember { mutableStateOf<List<ReceivedFile>>(emptyList()) }
     var reloadKey by remember { mutableIntStateOf(0) }
@@ -58,9 +58,12 @@ fun FilesTab(modifier: Modifier = Modifier) {
         files = withContext(Dispatchers.IO) { runCatching { ReceivedFiles.list(context) }.getOrDefault(emptyList()) }
     }
 
+    if (onBack != null) androidx.activity.compose.BackHandler(onBack = onBack)
+
     TabPage(
-        title = stringResource(R.string.tab_files),
+        title = stringResource(R.string.received_files),
         modifier = modifier,
+        onBack = onBack,
         action = {
             IconButton(onClick = { reloadKey++ }) {
                 Icon(Icons.Rounded.Refresh, stringResource(R.string.nearby_refresh), tint = SharevoColors.Navy)

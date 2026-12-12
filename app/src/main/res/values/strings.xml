@@ -134,4 +134,5 @@
     <string name="webshare_uploads_count">ملفات مستلمة من المتصفح: %1$d</string>
     <string name="webshare_stop">إيقاف WebShare</string>
     <string name="webshare_hotspot_open">الشبكة: %1$s\nمفتوحة، بدون كلمة مرور</string>
+    <string name="received_files">الملفات المستلمة</string>
 </resources>

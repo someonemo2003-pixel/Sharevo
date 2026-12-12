@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
@@ -37,12 +36,11 @@ import com.sharevo.app.ui.tabs.ProfileTab
 import com.sharevo.app.update.UpdateViewModel
 
 /** Full-screen flows shown on top of the tabs. */
-enum class Overlay { None, Send, Receive, WebShare, WebSharePick, Invite }
+enum class Overlay { None, Send, Receive, WebShare, WebSharePick, Invite, ReceivedFiles }
 
 private const val TAB_HOME = 0
 private const val TAB_HISTORY = 1
-private const val TAB_FILES = 2
-private const val TAB_PROFILE = 3
+private const val TAB_PROFILE = 2
 
 @Composable
 fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
@@ -76,6 +74,9 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
             onSend = { overlay = Overlay.WebShare },
             actionLabel = stringResource(R.string.action_done),
         )
+        Overlay.ReceivedFiles -> AppBackground {
+            FilesTab(onBack = { overlay = Overlay.None })
+        }
         Overlay.Invite -> InviteScreen(
             onOpenWebShare = { overlay = Overlay.WebShare },
             onExit = { overlay = Overlay.None },
@@ -94,8 +95,7 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
                             onInvite = { overlay = Overlay.Invite },
                             onWebShare = { overlay = Overlay.WebShare },
                         )
-                        TAB_HISTORY -> HistoryTab()
-                        TAB_FILES -> FilesTab()
+                        TAB_HISTORY -> HistoryTab(onOpenReceived = { overlay = Overlay.ReceivedFiles })
                         else -> ProfileTab(
                             updateState = updates.state,
                             onCheckUpdate = updates::checkNow,
@@ -109,7 +109,6 @@ fun SharevoApp(initialFiles: List<Uri> = emptyList()) {
                     items = listOf(
                         BottomItem(Icons.Rounded.Home, stringResource(R.string.tab_home)),
                         BottomItem(Icons.Rounded.History, stringResource(R.string.tab_history)),
-                        BottomItem(Icons.Rounded.Folder, stringResource(R.string.tab_files)),
                         BottomItem(Icons.Rounded.Person, stringResource(R.string.tab_profile)),
                     ),
                     selected = tab,
