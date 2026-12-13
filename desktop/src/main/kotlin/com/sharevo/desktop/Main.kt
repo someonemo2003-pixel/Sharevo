@@ -103,6 +103,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "Sharevo",
+        icon = appIconPainter,
         state = rememberWindowState(size = DpSize(1040.dp, 760.dp)),
     ) {
         LaunchedEffect(Unit) { window.minimumSize = Dimension(720, 600) }
@@ -216,7 +217,7 @@ private fun HomeScreen(
                 Logo(72.dp)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Sharevo", style = MaterialTheme.typography.headlineLarge)
+                    Wordmark(MaterialTheme.typography.headlineLarge)
                     Text("انقل ملفاتك بسرعة بدون إنترنت", color = C.Muted)
                 }
                 var menu by remember { mutableStateOf(false) }
@@ -366,7 +367,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Logo(72.dp)
                 Spacer(Modifier.height(12.dp))
-                Text("Sharevo", style = MaterialTheme.typography.headlineSmall)
+                Wordmark(MaterialTheme.typography.headlineSmall)
                 Text("الإصدار $appVersion", color = C.Muted)
                 Spacer(Modifier.height(12.dp))
                 Text(

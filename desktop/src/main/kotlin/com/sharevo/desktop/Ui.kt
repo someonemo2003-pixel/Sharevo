@@ -158,10 +158,6 @@ fun IconBubble(
     ) { Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.45f)) }
 }
 
-@Composable
-fun Logo(size: Dp = 64.dp) {
-    IconBubble(Icons.Rounded.SwapHoriz, size, brush = C.Logo, tint = Color.White, shape = RoundedCornerShape(size * 0.3f))
-}
 
 /** Title bar of a full screen: back arrow, title, optional actions. */
 @Composable

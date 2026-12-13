@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,15 +47,9 @@ fun AboutDialog(onDismiss: () -> Unit) {
         title = null,
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                IconBubble(
-                    Icons.Rounded.SwapHoriz,
-                    size = 72.dp,
-                    brush = SharevoColors.LogoGradient,
-                    tint = Color.White,
-                    shape = RoundedCornerShape(22.dp),
-                )
+                AppIcon(80.dp)
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = SharevoColors.Navy)
+                Wordmark(MaterialTheme.typography.headlineSmall)
                 Text(
                     stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodyMedium,

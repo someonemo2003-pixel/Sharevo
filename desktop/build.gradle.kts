@@ -43,6 +43,7 @@ compose.desktop {
             vendor = "Fatma Ashraf"
             includeAllModules = true
             windows {
+                iconFile.set(project.file("icon.ico"))
                 menu = true
                 shortcut = true
                 perUserInstall = true

@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -67,7 +66,9 @@ import com.sharevo.app.R
 import com.sharevo.app.data.HistoryEntry
 import com.sharevo.app.data.HistoryStore
 import com.sharevo.app.ui.components.GlassCard
+import com.sharevo.app.ui.components.AppIcon
 import com.sharevo.app.ui.components.IconBubble
+import com.sharevo.app.ui.components.Wordmark
 import com.sharevo.app.ui.theme.SharevoColors
 import com.sharevo.app.update.UpdateBanner
 import com.sharevo.app.update.UpdateState
@@ -133,20 +134,10 @@ private fun Header(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconBubble(
-            Icons.Rounded.SwapHoriz,
-            size = 76.dp,
-            brush = SharevoColors.LogoGradient,
-            tint = Color.White,
-            shape = RoundedCornerShape(24.dp),
-        )
-        Spacer(Modifier.width(16.dp))
+        AppIcon(64.dp)
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-                color = SharevoColors.Navy,
-            )
+            Wordmark(MaterialTheme.typography.headlineLarge)
             Text(
                 stringResource(R.string.home_tagline_short),
                 style = MaterialTheme.typography.bodyMedium,
