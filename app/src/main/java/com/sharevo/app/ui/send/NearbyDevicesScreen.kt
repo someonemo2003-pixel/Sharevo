@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Button
@@ -71,6 +72,7 @@ fun NearbyDevicesScreen(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onConnect: (PeerDevice) -> Unit,
+    onScan: () -> Unit,
 ) {
     GlassScreen(
         title = stringResource(R.string.nearby_title),
@@ -82,7 +84,7 @@ fun NearbyDevicesScreen(
         },
     ) {
         Radar(peers, Modifier.fillMaxWidth().weight(1f))
-        DevicesPanel(peers, onConnect)
+        DevicesPanel(peers, onConnect, onScan)
     }
 }
 
@@ -170,7 +172,7 @@ private fun Radar(peers: List<PeerDevice>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DevicesPanel(peers: List<PeerDevice>, onConnect: (PeerDevice) -> Unit) {
+private fun DevicesPanel(peers: List<PeerDevice>, onConnect: (PeerDevice) -> Unit, onScan: () -> Unit) {
     val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     Column(
         Modifier
@@ -189,11 +191,23 @@ private fun DevicesPanel(peers: List<PeerDevice>, onConnect: (PeerDevice) -> Uni
                 .background(SharevoColors.Muted.copy(alpha = 0.4f))
         )
         Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.nearby_available, peers.size),
-            style = MaterialTheme.typography.titleMedium,
-            color = SharevoColors.Navy,
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.nearby_available, peers.size),
+                style = MaterialTheme.typography.titleMedium,
+                color = SharevoColors.Navy,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = onScan,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = SharevoColors.Orange, contentColor = Color.White),
+            ) {
+                Icon(Icons.Rounded.QrCodeScanner, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.nearby_scan))
+            }
+        }
         Spacer(Modifier.height(8.dp))
         if (peers.isEmpty()) {
             Text(

@@ -230,7 +230,21 @@ fun ReceiveScreen(receiver: Receiver, onExit: () -> Unit) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            IconBubble(Icons.Rounded.Laptop, 96.dp, brush = C.Logo, tint = Color.White)
+            var code by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(name) {
+                while (true) {
+                    code = receiver.connectCode(name)
+                    delay(3_000)
+                }
+            }
+            val qr = code
+            if (qr != null && status !is Status.Running) {
+                QrCode(qr, size = 190.dp)
+                Spacer(Modifier.height(6.dp))
+                Text("امسح الكود ده من الموبايل: إرسال ← Scan", fontSize = 13.sp, color = C.Muted)
+            } else {
+                IconBubble(Icons.Rounded.Laptop, 96.dp, brush = C.Logo, tint = Color.White)
+            }
             Spacer(Modifier.height(12.dp))
             Text(name, style = MaterialTheme.typography.headlineMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {

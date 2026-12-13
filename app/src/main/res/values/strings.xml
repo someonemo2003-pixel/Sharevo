@@ -61,6 +61,12 @@
     <string name="tab_profile">حسابي</string>
     <string name="nearby_title">الأجهزة القريبة</string>
     <string name="nearby_refresh">تحديث</string>
+    <string name="nearby_scan">Scan</string>
+    <string name="scan_invalid">ده مش كود Sharevo. امسح الكود اللي ظاهر في شاشة الاستلام.</string>
+    <string name="scan_unavailable">الماسح مش متاح على الجهاز ده (محتاج خدمات Google Play).</string>
+    <string name="receive_qr_hint">أو امسح الكود ده من شاشة الإرسال (زرار Scan) للاتصال على طول</string>
+    <string name="about_contact">لو قابلتك أي مشكلة كلّمنا على واتساب</string>
+    <string name="about_whatsapp_copied">تم نسخ اسم المستخدم، ابحث عنه في محادثة جديدة على واتساب</string>
     <string name="nearby_looking">جارٍ البحث عن أجهزة…</string>
     <string name="nearby_available">الأجهزة المتاحة (%1$d)</string>
     <string name="nearby_device_available">متاح</string>
@@ -152,7 +158,8 @@
     <string name="settings_receive_folder_reset">رجوع للمكان الافتراضي</string>
     <string name="peer_update_title">إصدار أحدث من Sharevo</string>
     <string name="peer_update_text">وصل إصدار أحدث (%2$s) من جهاز %1$s أثناء النقل. تحب تحدّث التطبيق الآن؟</string>
-    <string name="powered_by" translatable="false">Powered by Mohammed Ashraf</string>
+    <string name="whatsapp_user" translatable="false">@Someone.mo911</string>
+    <string name="powered_by" translatable="false">Powered by Fatma Ashraf</string>
     <string name="progress_speed_eta">%1$s · الوقت المتبقي %2$s</string>
     <string name="progress_avg_speed">%1$s بمتوسط سرعة %2$s</string>
 </resources>

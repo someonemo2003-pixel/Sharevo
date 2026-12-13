@@ -98,6 +98,10 @@ private class P2pClient(context: Context) {
 class P2pHost(private val context: Context) {
     private val p2p = P2pClient(context)
 
+    /** The group senders can join, once [start] succeeded (shown in the receive QR code). */
+    @Volatile var target: P2pTarget? = null
+        private set
+
     /** Returns true when the group is up and advertised. */
     suspend fun start(deviceName: String, port: Int): Boolean {
         if (!WifiDirectPermissions.supported(context) || !WifiDirectPermissions.granted(context)) return false
@@ -112,6 +116,7 @@ class P2pHost(private val context: Context) {
                 delay(500)
             }
             val g = group ?: return false
+            target = P2pTarget(g.owner?.deviceAddress.orEmpty(), g.networkName, g.passphrase)
             val record = mapOf(
                 KEY_NAME to deviceName.take(40),
                 KEY_PORT to port.toString(),

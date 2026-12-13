@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Download
@@ -58,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -242,7 +244,7 @@ private fun HomeScreen(
             }
             Spacer(Modifier.height(28.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.History, null, tint = C.Primary)
+                Icon(Icons.Rounded.History, null, tint = Color.White)
                 Spacer(Modifier.width(8.dp))
                 Text("آخر التحويلات", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 TextButton(onClick = onHistory) { Text("عرض الكل") }
@@ -259,7 +261,7 @@ private fun HomeScreen(
 
 @Composable
 private fun MenuItem(icon: ImageVector, label: String, onClick: () -> Unit) {
-    DropdownMenuItem(text = { Text(label) }, onClick = onClick, leadingIcon = { Icon(icon, null, tint = C.Primary) })
+    DropdownMenuItem(text = { Text(label) }, onClick = onClick, leadingIcon = { Icon(icon, null, tint = Color.White) })
 }
 
 @Composable
@@ -372,7 +374,30 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Powered by Mohammed Ashraf", color = C.Muted, fontSize = 13.sp)
+                Text("لو قابلتك أي مشكلة كلّمنا على واتساب", color = C.Muted, fontSize = 13.sp)
+                Spacer(Modifier.height(6.dp))
+                var copied by remember { mutableStateOf(false) }
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(Color(0xFF25D366))
+                        .clickable {
+                            // WhatsApp has no link that opens a chat by username: copy it and open WhatsApp.
+                            copyToClipboard(WHATSAPP_USER)
+                            copied = true
+                            runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI("whatsapp://send")) }
+                                .onFailure { openInBrowser("https://web.whatsapp.com/") }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.Chat, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(WHATSAPP_USER, color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+                if (copied) Text("تم النسخ، ابحث عنه في محادثة جديدة على واتساب", fontSize = 12.sp, color = C.Muted)
+                Spacer(Modifier.height(16.dp))
+                Text("Powered by Fatma Ashraf", color = C.Muted, fontSize = 13.sp)
             }
         },
     )
@@ -427,7 +452,7 @@ private fun SettingsScreen(receiver: Receiver, onAbout: () -> Unit) {
                 SettingRow(Icons.Rounded.Info, "حول التطبيق", "Sharevo", onAbout)
             }
             Spacer(Modifier.height(20.dp))
-            Text("Powered by Mohammed Ashraf", color = C.Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text("Powered by Fatma Ashraf", color = C.Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -457,3 +482,5 @@ fun chooseFolder(current: java.io.File): java.io.File? {
     }
     return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
 }
+
+private const val WHATSAPP_USER = "@Someone.mo911"

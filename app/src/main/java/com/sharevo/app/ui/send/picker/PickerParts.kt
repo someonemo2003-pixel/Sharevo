@@ -49,7 +49,7 @@ fun CategoryChip(icon: ImageVector, label: String, selected: Boolean, onClick: (
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = if (selected) Color.White else SharevoColors.Primary)
+        Icon(icon, null, Modifier.size(18.dp), tint = if (selected) Color.White else Color.White.copy(alpha = .85f))
         Spacer(Modifier.width(6.dp))
         Text(
             label,
@@ -75,7 +75,7 @@ fun SubTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                 Text(
                     label,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (active) SharevoColors.Primary else SharevoColors.Muted,
+                    color = if (active) Color.White else SharevoColors.Muted,
                 )
                 Spacer(Modifier.height(3.dp))
                 Box(

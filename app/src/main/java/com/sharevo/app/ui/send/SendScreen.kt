@@ -1,5 +1,12 @@
 package com.sharevo.app.ui.send
 
+import android.content.Context
+import android.widget.Toast
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.sharevo.app.transfer.ConnectCode
+import com.sharevo.app.transfer.PeerDevice
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -72,11 +79,22 @@ fun SendScreen(vm: SendViewModel, picker: PickerViewModel, onExit: () -> Unit) {
                 }
             }
             val peers by vm.peers.collectAsState()
+            val invalidCode = stringResource(R.string.scan_invalid)
+            val scannerMissing = stringResource(R.string.scan_unavailable)
             NearbyDevicesScreen(
                 peers = peers,
                 onBack = leave,
                 onRefresh = vm::refreshDevices,
                 onConnect = vm::sendTo,
+                onScan = {
+                    scanConnectCode(
+                        context,
+                        onPeer = vm::sendTo,
+                        onError = { invalid ->
+                            Toast.makeText(context, if (invalid) invalidCode else scannerMissing, Toast.LENGTH_LONG).show()
+                        },
+                    )
+                },
             )
         }
         SendStage.Transfer -> GlassScreen(stringResource(R.string.send_title), onBack = leave) {
@@ -110,4 +128,17 @@ private fun ColumnScope.TransferStage(vm: SendViewModel) {
             Text(stringResource(R.string.action_cancel))
         }
     }
+}
+
+/** Opens Google's QR scanner (no camera permission needed) and turns a receiver's code into a device. */
+private fun scanConnectCode(context: Context, onPeer: (PeerDevice) -> Unit, onError: (invalid: Boolean) -> Unit) {
+    val options = GmsBarcodeScannerOptions.Builder()
+        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+        .build()
+    GmsBarcodeScanning.getClient(context, options).startScan()
+        .addOnSuccessListener { barcode ->
+            val peer = barcode.rawValue?.let(ConnectCode::parse)?.let(ConnectCode::toPeer)
+            if (peer != null) onPeer(peer) else onError(true)
+        }
+        .addOnFailureListener { onError(false) }
 }

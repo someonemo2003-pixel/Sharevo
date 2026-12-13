@@ -123,7 +123,7 @@ fun WebShareScreen(vm: SendViewModel, onPickFiles: () -> Unit, onExit: () -> Uni
                         Text(
                             url,
                             style = MaterialTheme.typography.titleSmall,
-                            color = SharevoColors.Primary,
+                            color = Color.White,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth(),
                         )

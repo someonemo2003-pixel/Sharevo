@@ -179,7 +179,7 @@ private fun Header(
 private fun MenuItem(icon: ImageVector, label: String, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(label) },
-        leadingIcon = { Icon(icon, null, tint = SharevoColors.Primary) },
+        leadingIcon = { Icon(icon, null, tint = Color.White) },
         onClick = onClick,
     )
 }

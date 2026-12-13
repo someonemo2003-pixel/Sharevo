@@ -26,6 +26,15 @@ class Receiver(private val folder: () -> File) {
     val announced: StateFlow<Boolean> = _announced
 
     private var server: ServerSocket? = null
+
+    /** Text of the QR code a phone scans (Send > Scan) to connect straight to this computer. */
+    fun connectCode(name: String): String? {
+        val port = server?.localPort ?: return null
+        val hosts = Network.lanAddresses().mapNotNull { it.hostAddress }
+        if (hosts.isEmpty()) return null
+        val n = java.net.URLEncoder.encode(name.take(40), "UTF-8").replace("+", "%20")
+        return "sharevo://connect?n=$n&p=$port&h=${hosts.joinToString(",")}"
+    }
     private val dns = mutableListOf<JmDNS>()
 
     fun start() {

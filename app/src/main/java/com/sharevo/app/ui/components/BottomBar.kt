@@ -45,7 +45,7 @@ fun GlassBottomBar(items: List<BottomItem>, selected: Int, onSelect: (Int) -> Un
     ) {
         items.forEachIndexed { index, item ->
             val active = index == selected
-            val color = if (active) SharevoColors.Primary else SharevoColors.Muted
+            val color = if (active) Color.White else SharevoColors.Muted
             Column(
                 Modifier
                     .weight(1f)
@@ -58,7 +58,7 @@ fun GlassBottomBar(items: List<BottomItem>, selected: Int, onSelect: (Int) -> Un
                     Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (active) SharevoColors.Primary.copy(alpha = 0.12f) else Color.Transparent),
+                        .background(if (active) SharevoColors.Primary.copy(alpha = 0.45f) else Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(item.icon, null, tint = color)

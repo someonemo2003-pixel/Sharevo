@@ -106,7 +106,7 @@ fun IconBubble(
     size: Dp,
     modifier: Modifier = Modifier,
     brush: Brush? = null,
-    tint: Color = SharevoColors.Primary,
+    tint: Color = Color.White,
     iconSize: Dp = size * 0.45f,
     shape: Shape = CircleShape,
 ) {

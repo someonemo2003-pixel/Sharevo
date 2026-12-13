@@ -256,7 +256,7 @@ private fun MediaSection(kind: Kind, items: List<MediaFile>, selection: Selectio
                         Box(Modifier.fillMaxWidth().aspectRatio(1.2f)) {
                             if (kind == Kind.Photos) Thumb(folder.items.first().file, Modifier.fillMaxSize())
                             else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(if (kind == Kind.Videos) Icons.Rounded.Videocam else Icons.Rounded.MusicNote, null, tint = C.Primary, modifier = Modifier.size(48.dp))
+                                Icon(if (kind == Kind.Videos) Icons.Rounded.Videocam else Icons.Rounded.MusicNote, null, tint = Color.White, modifier = Modifier.size(48.dp))
                             }
                             SelectMark(all, Modifier.align(Alignment.TopEnd).padding(8.dp).clickable { selection.toggleAll(files) }, size = 28.dp)
                         }
@@ -287,7 +287,7 @@ private fun ItemsView(kind: Kind, items: List<MediaFile>, selection: Selection) 
                         Thumb(item.file, Modifier.fillMaxSize())
                     } else {
                         Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.PlayArrow, null, tint = C.Primary, modifier = Modifier.size(36.dp))
+                            Icon(Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(36.dp))
                             Text(item.name, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                         }
                     }

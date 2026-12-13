@@ -36,6 +36,7 @@ import com.sharevo.app.transfer.WifiDirectState
 import com.sharevo.app.ui.components.GlassCard
 import com.sharevo.app.ui.components.GlassScreen
 import com.sharevo.app.ui.components.IconBubble
+import com.sharevo.app.ui.components.QrCode
 import com.sharevo.app.ui.components.TransferStatusView
 import com.sharevo.app.ui.theme.SharevoColors
 
@@ -46,6 +47,7 @@ fun ReceiveScreen(onExit: () -> Unit) {
     val status by ReceiveService.status.collectAsState()
 
     val wifiDirect by ReceiveService.wifiDirect.collectAsState()
+    val connectCode by ReceiveService.connectCode.collectAsState()
 
     // Ask for the progress-notification permission (Android 13+) and the Wi-Fi Direct permission,
     // then start listening whatever the answers are: same-Wi-Fi transfers work without them.
@@ -73,12 +75,17 @@ fun ReceiveScreen(onExit: () -> Unit) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            IconBubble(
-                Icons.Rounded.PhoneAndroid,
-                size = 96.dp,
-                brush = SharevoColors.LogoGradient,
-                tint = Color.White,
-            )
+            val code = connectCode
+            if (code != null && status !is TransferStatus.Running) {
+                QrCode(code, size = 180.dp)
+            } else {
+                IconBubble(
+                    Icons.Rounded.PhoneAndroid,
+                    size = 96.dp,
+                    brush = SharevoColors.LogoGradient,
+                    tint = Color.White,
+                )
+            }
             Spacer(Modifier.height(12.dp))
             Text(deviceName, style = MaterialTheme.typography.titleLarge, color = SharevoColors.Navy)
             Text(
@@ -99,7 +106,16 @@ fun ReceiveScreen(onExit: () -> Unit) {
                 color = if (wifiDirect == WifiDirectState.Ready) SharevoColors.Online else SharevoColors.Muted,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(24.dp))
+            if (code != null && status !is TransferStatus.Running) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.receive_qr_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SharevoColors.Muted,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Spacer(Modifier.height(20.dp))
             GlassCard(Modifier.fillMaxWidth()) {
                 TransferStatusView(status = status, sending = false)
             }

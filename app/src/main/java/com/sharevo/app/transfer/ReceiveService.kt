@@ -75,6 +75,14 @@ class ReceiveService : Service() {
         advertiser.register(name, socket.localPort)
         _status.value = TransferStatus.Waiting
 
+        // Keep the QR code up to date: networks can change while the screen is open.
+        scope.launch {
+            while (isActive) {
+                _connectCode.value = ConnectCode.build(name, socket.localPort, ConnectCode.localAddresses(), p2pHost?.target)
+                delay(3_000)
+            }
+        }
+
         // Also open a Wi-Fi Direct group so senders can connect without a shared router.
         val host = P2pHost(this).also { p2pHost = it }
         _wifiDirect.value = WifiDirectState.Starting
@@ -151,6 +159,7 @@ class ReceiveService : Service() {
         p2pHost?.let { runCatching { it.stop() } }
         p2pHost = null
         _wifiDirect.value = WifiDirectState.Off
+        _connectCode.value = null
         runCatching { server?.close() }
         server = null
         scope.cancel()
@@ -167,6 +176,10 @@ class ReceiveService : Service() {
 
         private val _wifiDirect = MutableStateFlow(WifiDirectState.Off)
         val wifiDirect: StateFlow<WifiDirectState> = _wifiDirect.asStateFlow()
+
+        private val _connectCode = MutableStateFlow<String?>(null)
+        /** Text of the QR code a sender scans to connect straight to this receiver. */
+        val connectCode: StateFlow<String?> = _connectCode.asStateFlow()
 
         fun start(context: Context) =
             ContextCompat.startForegroundService(context, Intent(context, ReceiveService::class.java))

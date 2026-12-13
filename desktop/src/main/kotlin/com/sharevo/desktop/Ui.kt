@@ -146,7 +146,7 @@ fun IconBubble(
     size: Dp,
     modifier: Modifier = Modifier,
     brush: Brush? = null,
-    tint: Color = C.Primary,
+    tint: Color = Color.White,
     shape: Shape = CircleShape,
 ) {
     Box(

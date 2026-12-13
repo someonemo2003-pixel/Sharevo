@@ -40,7 +40,7 @@ compose.desktop {
             packageName = "Sharevo"
             packageVersion = appVersion
             description = "Send and receive files with Sharevo phones over Wi-Fi"
-            vendor = "Mohammed Ashraf"
+            vendor = "Fatma Ashraf"
             includeAllModules = true
             windows {
                 menu = true

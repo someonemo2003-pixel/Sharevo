@@ -60,6 +60,12 @@
     <string name="tab_profile">Profile</string>
     <string name="nearby_title">Nearby Devices</string>
     <string name="nearby_refresh">Refresh</string>
+    <string name="nearby_scan">Scan</string>
+    <string name="scan_invalid">That is not a Sharevo code. Scan the code shown on the receive screen.</string>
+    <string name="scan_unavailable">The scanner is not available on this device (needs Google Play services).</string>
+    <string name="receive_qr_hint">Or scan this code from the send screen (Scan button) to connect right away</string>
+    <string name="about_contact">Having a problem? Contact us on WhatsApp</string>
+    <string name="about_whatsapp_copied">Username copied. Search for it in a new WhatsApp chat</string>
     <string name="nearby_looking">Looking for devices…</string>
     <string name="nearby_available">Available Devices (%1$d)</string>
     <string name="nearby_device_available">Available</string>

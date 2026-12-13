@@ -54,7 +54,7 @@ fun HistoryTab(onOpenReceived: () -> Unit, onBack: () -> Unit, modifier: Modifie
         onBack = onBack,
         action = {
             IconButton(onClick = onOpenReceived) {
-                Icon(Icons.Rounded.FolderOpen, stringResource(R.string.received_files), tint = SharevoColors.Primary)
+                Icon(Icons.Rounded.FolderOpen, stringResource(R.string.received_files), tint = Color.White)
             }
             if (list.isNotEmpty()) {
                 TextButton(onClick = { HistoryStore.clear(context) }) { Text(stringResource(R.string.history_clear)) }
@@ -83,7 +83,7 @@ private fun HistoryRow(entry: HistoryEntry) {
                 if (entry.sent) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
                 size = 44.dp,
                 brush = if (entry.sent) SharevoColors.SendGradient else null,
-                tint = if (entry.sent) Color.White else SharevoColors.Primary,
+                tint = if (entry.sent) Color.White else SharevoColors.Orange,
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

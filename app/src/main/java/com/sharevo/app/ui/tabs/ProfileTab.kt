@@ -163,7 +163,7 @@ private fun SettingRow(icon: ImageVector, title: String, subtitle: String, onCli
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBubble(icon, size = 40.dp, shape = RoundedCornerShape(12.dp), tint = SharevoColors.Primary)
+        IconBubble(icon, size = 40.dp, shape = RoundedCornerShape(12.dp), tint = Color.White)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = SharevoColors.Navy)
