@@ -159,7 +159,7 @@
     <string name="peer_update_title">إصدار أحدث من Sharevo</string>
     <string name="peer_update_text">وصل إصدار أحدث (%2$s) من جهاز %1$s أثناء النقل. تحب تحدّث التطبيق الآن؟</string>
     <string name="whatsapp_user" translatable="false">@Someone.mo911</string>
-    <string name="powered_by" translatable="false">Powered by Fatma Ashraf</string>
+    <string name="powered_by" translatable="false">Powered by Fatma Helal</string>
     <string name="progress_speed_eta">%1$s · الوقت المتبقي %2$s</string>
     <string name="progress_avg_speed">%1$s بمتوسط سرعة %2$s</string>
 </resources>

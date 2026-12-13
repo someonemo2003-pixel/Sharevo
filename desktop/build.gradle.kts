@@ -40,7 +40,7 @@ compose.desktop {
             packageName = "Sharevo"
             packageVersion = appVersion
             description = "Send and receive files with Sharevo phones over Wi-Fi"
-            vendor = "Fatma Ashraf"
+            vendor = "Fatma Helal"
             includeAllModules = true
             windows {
                 iconFile.set(project.file("icon.ico"))

@@ -398,7 +398,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 }
                 if (copied) Text("تم النسخ، ابحث عنه في محادثة جديدة على واتساب", fontSize = 12.sp, color = C.Muted)
                 Spacer(Modifier.height(16.dp))
-                Text("Powered by Fatma Ashraf", color = C.Muted, fontSize = 13.sp)
+                Text("Powered by Fatma Helal", color = C.Muted, fontSize = 13.sp)
             }
         },
     )
@@ -453,7 +453,7 @@ private fun SettingsScreen(receiver: Receiver, onAbout: () -> Unit) {
                 SettingRow(Icons.Rounded.Info, "حول التطبيق", "Sharevo", onAbout)
             }
             Spacer(Modifier.height(20.dp))
-            Text("Powered by Fatma Ashraf", color = C.Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text("Powered by Fatma Helal", color = C.Muted, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(24.dp))
         }
     }
